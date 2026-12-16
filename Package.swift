@@ -12,11 +12,11 @@ let package = Package(
         .library(name: "RulesEngine", targets: ["RulesEngine"]),
         .library(name: "CleanupPlanner", targets: ["CleanupPlanner"]),
         .library(name: "Snapshots", targets: ["Snapshots"]),
-        .library(name: "SiftPlatformMacOS", targets: ["SiftPlatformMacOS"]),
-        .library(name: "SiftWidget", targets: ["SiftWidget"]),
-        .executable(name: "Reclaim", targets: ["SiftApp"]),
-        .executable(name: "ReclaimHelper", targets: ["SiftHelper"]),
-        .executable(name: "reclaim-bench", targets: ["SiftCLI"])
+        .library(name: "ReclaimPlatformMacOS", targets: ["ReclaimPlatformMacOS"]),
+        .library(name: "ReclaimWidget", targets: ["ReclaimWidget"]),
+        .executable(name: "Reclaim", targets: ["ReclaimApp"]),
+        .executable(name: "ReclaimHelper", targets: ["ReclaimHelper"]),
+        .executable(name: "reclaim-bench", targets: ["ReclaimCLI"])
     ],
     targets: [
         // Pure Swift (Foundation-only) core modules — designed to compile on macOS and Linux
@@ -55,47 +55,47 @@ let package = Package(
 
         // macOS Platform Implementations (APFS, getattrlistbulk, NSWorkspace, FDA, tmutil)
         .target(
-            name: "SiftPlatformMacOS",
+            name: "ReclaimPlatformMacOS",
             dependencies: ["PlatformAbstraction"],
-            path: "Sources/SiftPlatformMacOS",
+            path: "Sources/ReclaimPlatformMacOS",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
         // WidgetKit Desktop / Notification Center Storage Widget
         .target(
-            name: "SiftWidget",
-            dependencies: ["PlatformAbstraction", "SiftPlatformMacOS"],
-            path: "Sources/SiftWidget",
+            name: "ReclaimWidget",
+            dependencies: ["PlatformAbstraction", "ReclaimPlatformMacOS"],
+            path: "Sources/ReclaimWidget",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
         // Privileged XPC LaunchDaemon Helper (optional, opt-in via SMAppService)
         .executableTarget(
-            name: "SiftHelper",
-            path: "Sources/SiftHelper",
+            name: "ReclaimHelper",
+            path: "Sources/ReclaimHelper",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
         // Linux Platform Implementations (POSIX/inotify/freedesktop Trash; stubbed on macOS)
         .target(
-            name: "SiftPlatformLinux",
+            name: "ReclaimPlatformLinux",
             dependencies: ["PlatformAbstraction"],
-            path: "Sources/SiftPlatformLinux",
+            path: "Sources/ReclaimPlatformLinux",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
         // macOS Native Application (SwiftUI + AppKit)
         .executableTarget(
-            name: "SiftApp",
+            name: "ReclaimApp",
             dependencies: [
                 "PlatformAbstraction",
                 "ScannerCore",
                 "RulesEngine",
                 "CleanupPlanner",
                 "Snapshots",
-                "SiftPlatformMacOS"
+                "ReclaimPlatformMacOS"
             ],
-            path: "Sources/SiftApp",
+            path: "Sources/ReclaimApp",
             resources: [
                 .process("Resources")
             ],
@@ -104,16 +104,16 @@ let package = Package(
 
         // CLI Benchmark & Diagnostics Tool (M0 spike / CI perf checks)
         .executableTarget(
-            name: "SiftCLI",
+            name: "ReclaimCLI",
             dependencies: [
                 "PlatformAbstraction",
                 "ScannerCore",
                 "RulesEngine",
                 "CleanupPlanner",
                 "Snapshots",
-                "SiftPlatformMacOS"
+                "ReclaimPlatformMacOS"
             ],
-            path: "Sources/SiftCLI",
+            path: "Sources/ReclaimCLI",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
@@ -143,9 +143,9 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
-            name: "SiftPlatformMacOSTests",
-            dependencies: ["PlatformAbstraction", "SiftPlatformMacOS"],
-            path: "Tests/SiftPlatformMacOSTests",
+            name: "ReclaimPlatformMacOSTests",
+            dependencies: ["PlatformAbstraction", "ReclaimPlatformMacOS"],
+            path: "Tests/ReclaimPlatformMacOSTests",
             swiftSettings: [.swiftLanguageMode(.v6)]
         )
     ]

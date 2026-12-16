@@ -8,7 +8,6 @@ DerivedData/
 build/
 dist/
 Reclaim.app/
-Sift.app/
 
 # Web / Node / Next.js
 node_modules/
@@ -16,6 +15,8 @@ node_modules/
 out/
 coverage/
 .vercel/
+.netlify/
+web/.netlify/
 *.tsbuildinfo
 
 # Graphify local knowledge graph & cache

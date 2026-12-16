@@ -142,7 +142,7 @@ final class SnapshotsTests: XCTestCase {
 
     func testSnapshotStoreSaveListLoadDeleteAndTimeline() async throws {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sift-snapshots-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("reclaim-snapshots-test-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
         let store = SnapshotStore(storageDirectory: tempDir)
@@ -177,7 +177,7 @@ final class SnapshotsTests: XCTestCase {
 
     func testScanComparatorDetectsAddedRemovedGrewShrank() async throws {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sift-compare-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("reclaim-compare-test-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
         let store = SnapshotStore(storageDirectory: tempDir)

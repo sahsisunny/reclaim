@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="Sources/SiftApp/Resources/AppIcon.png" alt="Reclaim Logo" width="96" height="96" />
+  <img src="Sources/ReclaimApp/Resources/AppIcon.png" alt="Reclaim Logo" width="96" height="96" />
   <h1>Reclaim</h1>
   <p><strong>See every byte, understand it, and clean it safely, with an undo.</strong></p>
   <p>Native Swift 6 storage analyzer &amp; safe cleanup app for macOS 15+ and macOS 26+ Apple Intelligence.</p>
@@ -89,8 +89,8 @@ cd web && npm install && npm run dev
 | `Sources/RulesEngine` | Signed rule packs, System Data & local explainer |
 | `Sources/CleanupPlanner` | `SafetyGuard`, Dry-Run collector, Trash receipts, Appcast |
 | `Sources/Snapshots` | Scan history store, diff comparator & CSV/JSON export |
-| `Sources/SiftPlatformMacOS` | macOS `getattrlistbulk`, FSEvents, FDA & `FoundationModels` |
-| `Sources/SiftApp` / `SiftCLI` / `SiftHelper` / `SiftWidget` | macOS app, CLI, XPC helper & WidgetKit target |
+| `Sources/ReclaimPlatformMacOS` | macOS `getattrlistbulk`, FSEvents, FDA & `FoundationModels` |
+| `Sources/ReclaimApp` / `ReclaimCLI` / `ReclaimHelper` / `ReclaimWidget` | macOS app, CLI, XPC helper & WidgetKit target |
 | `web/` | Next.js landing & docs (`reclaim.sunnysahsi.com`) |
 
 ---

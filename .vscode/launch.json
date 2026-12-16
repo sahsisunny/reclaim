@@ -5,66 +5,6 @@
             "request": "launch",
             "args": [],
             "cwd": "${workspaceFolder:reclaim}",
-            "name": "Debug Sift",
-            "target": "Sift",
-            "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug Sift"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
-            "name": "Release Sift",
-            "target": "Sift",
-            "configuration": "release",
-            "preLaunchTask": "swift: Build Release Sift"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
-            "name": "Debug sift-bench",
-            "target": "sift-bench",
-            "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug sift-bench"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
-            "name": "Release sift-bench",
-            "target": "sift-bench",
-            "configuration": "release",
-            "preLaunchTask": "swift: Build Release sift-bench"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
-            "name": "Debug SiftHelper",
-            "target": "SiftHelper",
-            "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug SiftHelper"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
-            "name": "Release SiftHelper",
-            "target": "SiftHelper",
-            "configuration": "release",
-            "preLaunchTask": "swift: Build Release SiftHelper"
-        },
-        {
-            "type": "swift",
-            "request": "launch",
-            "args": [],
-            "cwd": "${workspaceFolder:reclaim}",
             "name": "Debug Reclaim",
             "target": "Reclaim",
             "configuration": "debug",

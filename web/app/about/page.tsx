@@ -86,7 +86,7 @@ const MODULES = [
     detail: "Hard-blocked SafetyGuard, Dry-Run planner, Trash Undo receipts, and CSV/JSON audit logs.",
   },
   {
-    name: "Snapshots & SiftPlatformMacOS",
+    name: "Snapshots & ReclaimPlatformMacOS",
     detail: "Scan history diffs, getattrlistbulk traversal, SF_DATALESS checks, and tmutil snapshot inspection.",
   },
 ] as const;

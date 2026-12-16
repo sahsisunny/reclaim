@@ -475,7 +475,7 @@ struct RulesEngineTests {
     @Test("RulePackUpdater imports valid signed packs, rejects invalid signatures, and respects SemVer")
     func rulePackUpdaterImportAndPersistence() async throws {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("sift-rule-updater-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("reclaim-rule-updater-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let storageURL = tempDir.appendingPathComponent("rules.json")
 

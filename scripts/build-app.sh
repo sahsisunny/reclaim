@@ -94,11 +94,11 @@ BUNDLE_VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString"
 if [ -d "$BIN_DIR/Reclaim_RulesEngine.bundle" ]; then
     cp -R "$BIN_DIR/Reclaim_RulesEngine.bundle" "$RESOURCES_DIR/"
 fi
-if [ -d "$BIN_DIR/Reclaim_SiftApp.bundle" ]; then
-    cp -R "$BIN_DIR/Reclaim_SiftApp.bundle" "$RESOURCES_DIR/"
+if [ -d "$BIN_DIR/Reclaim_ReclaimApp.bundle" ]; then
+    cp -R "$BIN_DIR/Reclaim_ReclaimApp.bundle" "$RESOURCES_DIR/"
 fi
-if [ -f "$ROOT_DIR/Sources/SiftApp/Resources/AppIcon.icns" ]; then
-    cp "$ROOT_DIR/Sources/SiftApp/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+if [ -f "$ROOT_DIR/Sources/ReclaimApp/Resources/AppIcon.icns" ]; then
+    cp "$ROOT_DIR/Sources/ReclaimApp/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
 # Sign app bundle (uses APPLE_CODESIGN_IDENTITY if provided, otherwise ad-hoc '-' for local/CI builds)

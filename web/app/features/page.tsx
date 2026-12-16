@@ -60,7 +60,7 @@ const WORKBENCH_DETAILS = [
     points: [
       "Local scan history with 7-day and 30-day trend tracking",
       "Side-by-side two-scan diff shows added, removed, and grown folders",
-      "Includes SiftWidget timeline provider target (Xcode signing for .appex)",
+      "Includes ReclaimWidget timeline provider target (Xcode signing for .appex)",
     ],
   },
   {
