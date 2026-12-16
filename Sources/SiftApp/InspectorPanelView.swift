@@ -453,19 +453,33 @@ private struct QuickLookThumbnailImage: View {
         }
         .task(id: path) {
             thumbnail = nil
-            let url = URL(fileURLWithPath: path)
-            let request = QLThumbnailGenerator.Request(
-                fileAt: url,
-                size: CGSize(width: 112, height: 112),
-                scale: 2.0,
+            if let cgImage = await QuickLookThumbnailLoader.loadCGImage(
+                at: path,
+                pixelSize: CGSize(width: 112, height: 112),
                 representationTypes: .all
-            )
-            do {
-                let rep = try await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
-                let cgImage = rep.cgImage
+            ) {
                 thumbnail = NSImage(cgImage: cgImage, size: NSSize(width: 56, height: 56))
-            } catch {
-                thumbnail = nil
+            }
+        }
+    }
+}
+
+enum QuickLookThumbnailLoader {
+    /// Generates a Quick Look thumbnail without sending `QLThumbnailRepresentation` across actors (required on macOS 15 SDK).
+    static func loadCGImage(
+        at path: String,
+        pixelSize: CGSize,
+        representationTypes: QLThumbnailGenerator.Request.RepresentationTypes
+    ) async -> CGImage? {
+        await withCheckedContinuation { continuation in
+            let request = QLThumbnailGenerator.Request(
+                fileAt: URL(fileURLWithPath: path),
+                size: pixelSize,
+                scale: 2.0,
+                representationTypes: representationTypes
+            )
+            QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
+                continuation.resume(returning: rep?.cgImage)
             }
         }
     }
