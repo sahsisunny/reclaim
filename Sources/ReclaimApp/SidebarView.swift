@@ -6,37 +6,62 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var bindableState = appState
         List(selection: $bindableState.sidebarSelection) {
+            Section(appState.l("Start & Explore")) {
+                HStack(spacing: 8) {
+                    Label(appState.l("Home"), systemImage: "house.fill")
+                    Spacer()
+                    if let tree = appState.scanTree {
+                        Text(appState.formatBytes(tree.totalAllocatedSize))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(appState.sidebarSelection == .home ? .white.opacity(0.9) : .secondary)
+                    }
+                }
+                .tag(SidebarSelection.home)
+            }
+
             Section(appState.l("Volumes")) {
                 ForEach(appState.volumes) { volume in
-                    VolumeSidebarRow(volume: volume)
-                        .tag(SidebarSelection.volume(volume.mountPath))
-                        .contextMenu {
-                            Button(appState.l("Open in New Window")) {
-                                openWindow(id: "main", value: appState.shared.makeNewWindowContext(initialPath: volume.mountPath, autoScan: true))
-                            }
-                            Button("Scan \(volume.name)") {
-                                appState.startScan(path: volume.mountPath)
-                            }
+                    let isSelected = appState.sidebarSelection == .volume(volume.mountPath)
+                    let isScanningVolume = appState.isScanning && appState.selectedVolumePath == volume.mountPath
+                    VolumeSidebarRow(
+                        volume: volume,
+                        isSelected: isSelected,
+                        isScanning: isScanningVolume
+                    )
+                    .tag(SidebarSelection.volume(volume.mountPath))
+                    .contextMenu {
+                        Button(appState.l("Open in New Window")) {
+                            openWindow(id: "main", value: appState.shared.makeNewWindowContext(initialPath: volume.mountPath, autoScan: true))
                         }
+                        Button("Scan \(volume.name)") {
+                            appState.startScan(path: volume.mountPath)
+                        }
+                    }
                 }
             }
 
-            Section(appState.l("Insights & History")) {
+            Section(appState.l("Insights")) {
                 HStack {
                     Label(appState.l("Smart Review"), systemImage: "sparkles")
                     Spacer()
-                    if let safeBytes = appState.ruleEvaluation?.totalSafeReclaimableBytes, safeBytes > 0 {
+                    if appState.isPerformingCleanup || appState.shared.isUpdatingRulePack {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else if let safeBytes = appState.ruleEvaluation?.totalSafeReclaimableBytes, safeBytes > 0 {
+                        let isSelected = appState.sidebarSelection == .smartReview
                         Text(appState.formatBytes(safeBytes))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.green)
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(isSelected ? Color.white : Color.green)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(.green.opacity(0.14), in: Capsule())
+                            .background(
+                                isSelected ? Color.white.opacity(0.22) : Color.green.opacity(0.14),
+                                in: Capsule()
+                            )
                     }
                 }
                 .tag(SidebarSelection.smartReview)
@@ -47,103 +72,73 @@ struct SidebarView: View {
                     if let sys = appState.systemDataBreakdown, sys.totalObservedBytes > 0 {
                         Text(appState.formatBytes(sys.totalObservedBytes))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(appState.sidebarSelection == .systemData ? .white.opacity(0.9) : .secondary)
                     }
                 }
                 .tag(SidebarSelection.systemData)
-
-                HStack {
-                    Label(appState.l("Saved Scans & Timeline"), systemImage: "clock.arrow.circlepath")
-                    Spacer()
-                    if !appState.savedScans.isEmpty {
-                        Text("\(appState.savedScans.count)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .tag(SidebarSelection.snapshots)
-
-                Label(appState.l("Compare Scans"), systemImage: "arrow.left.arrow.right")
-                    .tag(SidebarSelection.historyCompare)
             }
 
             Section(appState.l("Smart Categories")) {
                 ForEach(SmartCategoryKind.allCases) { kind in
-                    SmartCategorySidebarRow(kind: kind)
-                        .tag(SidebarSelection.smartCategory(kind))
+                    SmartCategorySidebarRow(
+                        kind: kind,
+                        isSelected: appState.sidebarSelection == .smartCategory(kind)
+                    )
+                    .tag(SidebarSelection.smartCategory(kind))
                 }
+            }
+
+            Section(appState.l("Settings & Safety")) {
+                Label(appState.l("Settings"), systemImage: "gearshape.fill")
+                    .tag(SidebarSelection.settings)
+
+                HStack {
+                    Label(appState.l("Scan Exclusions"), systemImage: "line.3.horizontal.decrease.circle")
+                    Spacer()
+                    if !appState.exclusions.isEmpty {
+                        Text("\(appState.exclusions.count)")
+                            .font(.caption)
+                            .foregroundStyle(appState.sidebarSelection == .exclusions ? .white.opacity(0.9) : .secondary)
+                    }
+                }
+                .tag(SidebarSelection.exclusions)
+
+                Label(appState.l("Protected Areas"), systemImage: "lock.shield")
+                    .tag(SidebarSelection.safety)
+
+                Label(appState.l("About Reclaim"), systemImage: "info.circle")
+                    .tag(SidebarSelection.about)
             }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 6) {
-                Divider()
+            if let progressLabel = appState.activeProgressLabel {
                 HStack(spacing: 8) {
-                    Button {
-                        appState.showSafetySheet = true
-                    } label: {
-                        Label(appState.l("Protected Areas"), systemImage: "lock.shield")
-                    }
-                    .buttonStyle(.reclaimGhost)
-                    .controlSize(.small)
-
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(progressLabel)
+                        .font(ReclaimTypography.secondary.weight(.medium).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                     Spacer()
-
-                    Button {
-                        appState.showOnboarding = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(appState.fdaStatus == .granted ? Color.green : Color.orange)
-                                .frame(width: 7, height: 7)
-                            Text(appState.fdaStatus == .granted ? "FDA" : "Limited")
+                    if appState.isScanning {
+                        Button {
+                            appState.cancelScan()
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
                         }
+                        .buttonStyle(.plain)
+                        .help("Cancel Scan")
                     }
-                    .buttonStyle(.reclaimGhost)
-                    .controlSize(.small)
-                    .help(appState.fdaStatus == .granted ? "Full Disk Access granted" : "Limited Mode — click to check Full Disk Access")
-
-                    Menu {
-                        Button {
-                            openWindow(id: "about")
-                        } label: {
-                            Label("About Reclaim", systemImage: "info.circle")
-                        }
-                        Button {
-                            openWindow(id: "privacy")
-                        } label: {
-                            Label("Privacy Policy", systemImage: "hand.raised")
-                        }
-                        Button {
-                            openWindow(id: "terms")
-                        } label: {
-                            Label("Terms of Use", systemImage: "doc.text")
-                        }
-                        Divider()
-                        Button {
-                            appState.showOnboarding = true
-                        } label: {
-                            Label("Welcome & Permissions…", systemImage: "checkmark.shield")
-                        }
-                        Button {
-                            openSettings()
-                        } label: {
-                            Label("Settings…", systemImage: "gear")
-                        }
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .help("About Reclaim, Privacy Policy, Terms of Use & Settings")
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.vertical, 9)
+                .reclaimGlassSurface(cornerRadius: 12, tint: .accentColor)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 8)
             }
-            .background(.bar)
         }
     }
 }
@@ -151,6 +146,8 @@ struct SidebarView: View {
 private struct VolumeSidebarRow: View {
     @Environment(AppState.self) private var appState
     let volume: VolumeInfo
+    let isSelected: Bool
+    let isScanning: Bool
 
     private var usedFraction: Double {
         guard volume.totalBytes > 0 else { return 0 }
@@ -161,27 +158,36 @@ private struct VolumeSidebarRow: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Image(systemName: volume.isStartupVolume ? "internaldrive.fill" : "externaldrive.fill")
-                    .foregroundStyle(volume.isStartupVolume ? Color.accentColor : Color.secondary)
+                    .font(.body)
+                    .foregroundStyle(isSelected ? Color.white : (volume.isStartupVolume ? Color.accentColor : Color.secondary))
                 Text(volume.name)
                     .font(.body.weight(.medium))
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
                     .lineLimit(1)
                 if volume.isStartupVolume {
                     Text("Startup")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(isSelected ? Color.white : .secondary)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(.quaternary.opacity(0.6), in: Capsule())
+                        .background(
+                            isSelected ? AnyShapeStyle(Color.white.opacity(0.22)) : AnyShapeStyle(.quaternary.opacity(0.6)),
+                            in: Capsule()
+                        )
                 }
                 Spacer()
+                if isScanning {
+                    ProgressView()
+                        .controlSize(.mini)
+                }
             }
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(.quaternary)
+                        .fill(isSelected ? AnyShapeStyle(Color.white.opacity(0.28)) : AnyShapeStyle(.quaternary))
                     Capsule()
-                        .fill(usedFraction > 0.88 ? Color.orange : Color.accentColor)
+                        .fill(isSelected ? Color.white : (usedFraction > 0.88 ? Color.orange : Color.accentColor))
                         .frame(width: max(2, geo.size.width * usedFraction))
                 }
             }
@@ -189,16 +195,19 @@ private struct VolumeSidebarRow: View {
 
             HStack {
                 Text("\(appState.formatBytes(volume.availableBytes)) free")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.92) : .secondary)
                 Spacer()
                 if volume.purgeableBytes > 0 {
                     Text("\(appState.formatBytes(volume.purgeableBytes)) purgeable")
-                        .font(.caption2)
-                        .foregroundStyle(.blue)
+                        .font(.caption)
+                        .foregroundStyle(isSelected ? Color.white : .blue)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(.blue.opacity(0.1), in: Capsule())
+                        .background(
+                            isSelected ? Color.white.opacity(0.20) : Color.blue.opacity(0.1),
+                            in: Capsule()
+                        )
                 }
             }
         }
@@ -209,23 +218,31 @@ private struct VolumeSidebarRow: View {
 private struct SmartCategorySidebarRow: View {
     @Environment(AppState.self) private var appState
     let kind: SmartCategoryKind
+    let isSelected: Bool
 
     private var summary: SmartCategorySummary? {
         appState.smartCategories.first(where: { $0.category == kind })
+    }
+
+    private var isBusyCategory: Bool {
+        kind == .duplicates && (appState.isFindingDuplicates || appState.isFindingSimilarPhotos)
     }
 
     var body: some View {
         HStack {
             Label(kind == .duplicates ? appState.l("Duplicates") : kind.displayTitle, systemImage: kind.systemImage)
             Spacer()
-            if let summary, summary.totalBytes > 0 {
+            if isBusyCategory {
+                ProgressView()
+                    .controlSize(.mini)
+            } else if let summary, summary.totalBytes > 0 {
                 Text(appState.formatBytes(summary.totalBytes))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.9) : .secondary)
             } else if let summary, summary.itemCount > 0 {
                 Text("\(summary.itemCount)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.9) : .secondary)
             }
         }
     }

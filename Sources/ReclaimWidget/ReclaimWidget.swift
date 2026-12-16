@@ -127,7 +127,7 @@ private struct ReclaimStorageWidgetEntryView: View {
                     .minimumScaleFactor(0.8)
                     .lineLimit(1)
                 Text("Available")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
@@ -138,7 +138,7 @@ private struct ReclaimStorageWidgetEntryView: View {
                     HStack(spacing: 4) {
                         Circle().fill(.blue).frame(width: 5, height: 5)
                         Text("Purgeable \(formatBytes(snap.purgeableBytes))")
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -146,7 +146,7 @@ private struct ReclaimStorageWidgetEntryView: View {
                 HStack(spacing: 4) {
                     Circle().fill(.green).frame(width: 5, height: 5)
                     Text("Safe \(formatGB(snap.safeReclaimableBytes))")
-                        .font(.caption2.weight(.medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(snap.safeReclaimableBytes > 0 ? .green : .secondary)
                         .lineLimit(1)
                 }
@@ -199,11 +199,11 @@ private struct ReclaimStorageWidgetEntryView: View {
 
             HStack {
                 Text("Updated \(snap.updatedAt, style: .relative) ago")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
                 Spacer()
                 Text(snap.mountPath)
-                    .font(.system(.caption2, design: .monospaced))
+                    .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.tertiary)
             }
         }
@@ -243,16 +243,16 @@ private struct ReclaimStorageWidgetEntryView: View {
     private func metricBox(title: String, value: String, subtitle: String, accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Text(value)
-                .font(.callout.bold().monospacedDigit())
+                .font(.body.bold().monospacedDigit())
                 .foregroundStyle(accent)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(subtitle)
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
         }

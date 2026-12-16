@@ -175,10 +175,10 @@ private struct ReclaimStyledButtonBody: View {
 
     private var labelFont: Font {
         switch controlSize {
-        case .mini: return .caption2.weight(.medium)
-        case .small: return .caption.weight(.medium)
+        case .mini: return .caption.weight(.medium)
+        case .small: return .callout.weight(.medium)
         case .large, .extraLarge: return .body.weight(.semibold)
-        default: return .callout.weight(.medium)
+        default: return .body.weight(.medium)
         }
     }
 
@@ -201,7 +201,7 @@ private struct ReclaimStyledButtonBody: View {
             }
             .contentShape(shape)
             .scaleEffect(isPressed ? 0.98 : 1.0)
-            .opacity(isEnabled ? (isPressed ? 0.92 : 1.0) : 0.45)
+            .opacity(isEnabled ? (isPressed ? 0.92 : 1.0) : 0.85)
             .animation(.easeOut(duration: 0.12), value: isHovered)
             .animation(.easeOut(duration: 0.08), value: isPressed)
             .onHover { hovering in
@@ -212,15 +212,18 @@ private struct ReclaimStyledButtonBody: View {
     private var foregroundColor: Color {
         switch variant {
         case .primary:
-            return .white
+            return isEnabled ? .white : Color.secondary.opacity(0.75)
         case .secondary:
-            return .primary
+            return isEnabled ? .primary : Color.secondary.opacity(0.65)
         case .destructive(let prominent):
+            if !isEnabled {
+                return Color.secondary.opacity(0.7)
+            }
             return prominent ? .white : .red
         case .ghost:
-            return isHovered ? .primary : .secondary
+            return isEnabled ? (isHovered ? .primary : .secondary) : Color.secondary.opacity(0.55)
         case .link(let tint):
-            return tint
+            return isEnabled ? tint : Color.secondary.opacity(0.65)
         }
     }
 
@@ -228,21 +231,27 @@ private struct ReclaimStyledButtonBody: View {
     private func backgroundView(shape: RoundedRectangle, isPressed: Bool) -> some View {
         switch variant {
         case .primary(let tint):
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        tint.opacity(isHovered ? 1.0 : 0.94),
-                        tint.opacity(isPressed ? 0.78 : (isHovered ? 0.88 : 0.82))
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
+            if isEnabled {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            tint.opacity(isHovered ? 1.0 : 0.94),
+                            tint.opacity(isPressed ? 0.78 : (isHovered ? 0.88 : 0.82))
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
                 )
-            )
-            .shadow(color: tint.opacity(isHovered ? 0.28 : 0.18), radius: isHovered ? 6 : 3, y: 1.5)
+                .shadow(color: tint.opacity(isHovered ? 0.28 : 0.18), radius: isHovered ? 6 : 3, y: 1.5)
+            } else {
+                shape.fill(Color.primary.opacity(0.08))
+            }
         case .secondary:
-            shape.fill(Color.primary.opacity(isPressed ? 0.13 : (isHovered ? 0.10 : 0.06)))
+            shape.fill(Color.primary.opacity(!isEnabled ? 0.04 : (isPressed ? 0.13 : (isHovered ? 0.10 : 0.06))))
         case .destructive(let prominent):
-            if prominent {
+            if !isEnabled {
+                shape.fill(Color.primary.opacity(0.06))
+            } else if prominent {
                 shape.fill(
                     LinearGradient(
                         colors: [
@@ -268,12 +277,17 @@ private struct ReclaimStyledButtonBody: View {
     private func borderView(shape: RoundedRectangle) -> some View {
         switch variant {
         case .primary:
-            shape.strokeBorder(Color.white.opacity(isHovered ? 0.28 : 0.18), lineWidth: 0.75)
+            shape.strokeBorder(
+                isEnabled ? Color.white.opacity(isHovered ? 0.28 : 0.18) : Color.primary.opacity(0.14),
+                lineWidth: isEnabled ? 0.75 : 1
+            )
         case .secondary:
             shape.strokeBorder(Color.primary.opacity(isHovered ? 0.24 : 0.13), lineWidth: 1)
         case .destructive(let prominent):
             shape.strokeBorder(
-                prominent ? Color.white.opacity(0.22) : Color.red.opacity(isHovered ? 0.42 : 0.28),
+                !isEnabled
+                    ? Color.primary.opacity(0.12)
+                    : (prominent ? Color.white.opacity(0.22) : Color.red.opacity(isHovered ? 0.42 : 0.28)),
                 lineWidth: 1
             )
         case .ghost, .link:
@@ -295,12 +309,12 @@ private struct ReclaimTileButtonBody: View {
 
         HStack(spacing: 8) {
             configuration.label
-                .font(.callout.weight(.medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
             Image(systemName: "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(isHovered ? tint : .secondary)
                 .offset(x: isHovered ? 2 : 0)
         }

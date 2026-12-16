@@ -5,145 +5,149 @@ import SwiftUI
 
 struct MainWindowView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.openWindow) private var openWindow
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        @Bindable var bindableState = appState
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            SidebarView()
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 310)
+        } detail: {
+            HStack(spacing: 0) {
+                detailContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        VStack(spacing: 0) {
-            NavigationSplitView(columnVisibility: $columnVisibility) {
-                SidebarView()
-                    .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 310)
-            } detail: {
-                HStack(spacing: 0) {
-                    detailContent
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                    if appState.showInspector && shouldShowInspector {
-                        Divider()
-                        InspectorPanelView()
-                    }
+                if appState.showInspector && shouldShowInspector {
+                    Divider()
+                    InspectorPanelView()
                 }
             }
-
-            CollectorTrayBar()
+            .safeAreaInset(edge: .bottom) {
+                CollectorTrayBar()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                    .padding(.top, 4)
+            }
         }
         .overlay(alignment: .top) {
             if let toast = appState.statusToastMessage {
                 Text(toast)
-                    .font(.callout.weight(.medium))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.quaternary, lineWidth: 1))
-                    .shadow(radius: 6, y: 3)
+                    .font(ReclaimTypography.bodyMedium)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .reclaimGlassCapsule(tint: .accentColor)
+                    .shadow(radius: 8, y: 4)
                     .padding(.top, 12)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: appState.statusToastMessage)
+        .navigationTitle("")
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    chooseFolderAndScan()
-                } label: {
-                    Label(appState.l("Scan Folder"), systemImage: "folder.badge.plus")
+            ToolbarItemGroup(placement: .navigation) {
+                if appState.sidebarSelection.isInPageUtility {
+                    Button {
+                        appState.navigateBackFromInPageSection()
+                    } label: {
+                        Label(appState.l("Back"), systemImage: "chevron.left")
+                    }
+                    .help("Return to previous view")
                 }
-                .help("Choose a folder to scan (⌘O)")
 
-                Menu {
-                    Button(appState.l("Rescan")) {
-                        appState.rescanCurrentRoot()
-                    }
-                    .disabled(appState.isScanning)
-
-                    Button(appState.l("Refresh Changes") + (appState.pendingChangedPathsCount > 0 ? " (\(appState.pendingChangedPathsCount))" : "")) {
-                        appState.incrementalRescan()
-                    }
-                    .disabled(appState.pendingChangedPathsCount == 0 || appState.isScanning || appState.isIncrementalRescanning)
-
-                    Divider()
-
-                    Button(appState.l("New Window")) {
-                        openWindow(id: "main", value: WindowLaunchContext())
-                    }
-                } label: {
-                    Label(appState.l("Rescan"), systemImage: "arrow.clockwise")
-                } primaryAction: {
-                    if !appState.isScanning {
-                        appState.rescanCurrentRoot()
+                HStack(spacing: 7) {
+                    Image(systemName: headerSystemImage)
+                        .font(ReclaimTypography.sectionTitle)
+                        .foregroundStyle(headerTint)
+                    Text(headerTitle)
+                        .font(ReclaimTypography.sectionTitle)
+                        .lineLimit(1)
+                    if let badge = headerContextBadge {
+                        Text(badge)
+                            .font(.caption.weight(.medium).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(.quaternary.opacity(0.6), in: Capsule())
                     }
                 }
-                .disabled(appState.isScanning)
-                .help("Rescan current root (⌘R) or refresh live filesystem changes")
-
-                Button {
-                    appState.saveCurrentSnapshot()
-                } label: {
-                    Label(appState.l("Save Snapshot"), systemImage: "camera")
-                }
-                .disabled(appState.scanTree == nil)
-                .help("Save scan snapshot (⌘S)")
-
-                Menu {
-                    Button("Export Scan as CSV…") { appState.exportCurrentScanCSV() }
-                    Button("Export Scan as JSON…") { appState.exportCurrentScanJSON() }
-                    Divider()
-                    Button("Export Redacted Diagnostics…") { appState.exportRedactedDiagnostics() }
-                } label: {
-                    Label(appState.l("Export"), systemImage: "square.and.arrow.up")
-                }
-                .disabled(appState.scanTree == nil)
-                .help("Export scan results (⌘⇧S)")
-
-                Button {
-                    appState.showExclusionsSheet = true
-                } label: {
-                    Label(appState.l("Exclusions"), systemImage: "line.3.horizontal.decrease.circle")
-                }
-                .help("Manage scan exclusions")
-
-                Button {
-                    appState.showSafetySheet = true
-                } label: {
-                    Label(appState.l("Protected Areas"), systemImage: "lock.shield")
-                }
-                .help("What Reclaim never touches")
-
-                Button {
-                    appState.showInspector.toggle()
-                } label: {
-                    Label(appState.l("Inspector"), systemImage: "sidebar.right")
-                }
-                .help("Toggle Inspector (⌥⌘I)")
+                .padding(.horizontal, 4)
             }
-        }
-        .sheet(isPresented: $bindableState.showOnboarding) {
-            OnboardingView()
-                .environment(appState)
-        }
-        .sheet(isPresented: $bindableState.showReviewAndClean) {
-            ReviewAndCleanSheet()
-                .environment(appState)
-        }
-        .sheet(isPresented: $bindableState.showSafetySheet) {
-            SafetyProtectedAreasView()
-        }
-        .sheet(isPresented: $bindableState.showUnreadableAreasSheet) {
-            UnreadableAreasSheet()
-                .environment(appState)
-        }
-        .sheet(isPresented: $bindableState.showExclusionsSheet) {
-            ExclusionsSheet()
-                .environment(appState)
-        }
-        .sheet(item: Binding(
-            get: { appState.appUninstallTargetPath.map(AppUninstallTarget.init(path:)) },
-            set: { appState.appUninstallTargetPath = $0?.path }
-        )) { target in
-            AppUninstallSheet(appPath: target.path)
-                .environment(appState)
+
+            ToolbarItemGroup(placement: .primaryAction) {
+                if let progressLabel = appState.activeProgressLabel {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text(progressLabel)
+                            .font(ReclaimTypography.secondary.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 6)
+
+                    if appState.isScanning {
+                        Button {
+                            appState.cancelScan()
+                        } label: {
+                            Label(appState.l("Stop"), systemImage: "stop.circle.fill")
+                        }
+                        .help("Stop active scan")
+                    }
+                } else if isScanWorkspace && appState.scanTree != nil {
+                    if appState.pendingChangedPathsCount > 0 {
+                        Button {
+                            appState.incrementalRescan()
+                        } label: {
+                            Label(
+                                "\(appState.l("Refresh Changes")) (\(appState.pendingChangedPathsCount))",
+                                systemImage: "arrow.triangle.2.circlepath"
+                            )
+                        }
+                        .disabled(appState.isIncrementalRescanning)
+                        .help("Refresh \(appState.pendingChangedPathsCount) filesystem changes (⇧⌘R)")
+                    }
+
+                    Button {
+                        appState.rescanCurrentRoot()
+                    } label: {
+                        Label(appState.l("Rescan"), systemImage: "arrow.clockwise")
+                    }
+                    .help("Rescan current root (⌘R)")
+
+                    Menu {
+                        Button("Export Scan as CSV…") { appState.exportCurrentScanCSV() }
+                        Button("Export Scan as JSON…") { appState.exportCurrentScanJSON() }
+                    } label: {
+                        Label(appState.l("Export"), systemImage: "square.and.arrow.up")
+                    }
+                    .help("Export scan results (⌘⇧S)")
+                }
+
+                if shouldShowInspector {
+                    Button {
+                        appState.showInspector.toggle()
+                    } label: {
+                        Label(appState.l("Inspector"), systemImage: "sidebar.right")
+                    }
+                    .help("Toggle Inspector (⌥⌘I)")
+                }
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    appState.openInPage(.about)
+                } label: {
+                    HStack(spacing: 6) {
+                        ReclaimAppIconView(size: 16)
+                        Text("Reclaim")
+                            .font(ReclaimTypography.bodyStrong)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                }
+                .buttonStyle(.plain)
+                .help(appState.l("About Reclaim"))
+            }
         }
         .onChange(of: appState.sidebarSelection) { _, selection in
             if case .volume(let mountPath) = selection {
@@ -155,6 +159,8 @@ struct MainWindowView: View {
     @ViewBuilder
     private var detailContent: some View {
         switch appState.sidebarSelection {
+        case .home:
+            HomeVolumePickerView(volume: appState.selectedVolumeInfo)
         case .volume:
             ExplorerWorkspaceView()
         case .smartCategory(let category):
@@ -163,10 +169,31 @@ struct MainWindowView: View {
             SmartReviewView()
         case .systemData:
             SystemDataExplainerView()
-        case .snapshots:
-            SnapshotsHistoryView(initialFocusCompare: false)
-        case .historyCompare:
-            SnapshotsHistoryView(initialFocusCompare: true)
+        case .reviewAndClean:
+            ReviewAndCleanSheet()
+        case .appUninstall(let path):
+            AppUninstallSheet(appPath: path)
+        case .settings:
+            SettingsView()
+        case .exclusions:
+            ExclusionsSheet()
+        case .safety:
+            SafetyProtectedAreasView()
+        case .permissions:
+            OnboardingView()
+        case .unreadableAreas:
+            UnreadableAreasSheet()
+        case .about:
+            AboutView()
+        }
+    }
+
+    private var isScanWorkspace: Bool {
+        switch appState.sidebarSelection {
+        case .volume, .smartCategory, .smartReview, .systemData:
+            return true
+        default:
+            return false
         }
     }
 
@@ -179,19 +206,86 @@ struct MainWindowView: View {
         }
     }
 
-    private func chooseFolderAndScan() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Scan Folder"
-        if panel.runModal() == .OK, let url = panel.url {
-            appState.startScan(path: url.path)
+    private var headerTitle: String {
+        switch appState.sidebarSelection {
+        case .home:
+            return appState.l("Home")
+        case .volume(let mountPath):
+            if let tree = appState.activeTree {
+                let last = URL(fileURLWithPath: tree.rootPath).lastPathComponent
+                return tree.rootPath == "/" ? "Macintosh HD" : (last.isEmpty ? tree.rootPath : last)
+            }
+            return appState.volumes.first(where: { $0.mountPath == mountPath })?.name ?? "Explorer"
+        case .smartCategory(let category):
+            return category.displayTitle
+        case .smartReview:
+            return appState.l("Smart Review")
+        case .systemData:
+            return appState.l("System Data")
+        case .reviewAndClean:
+            return appState.l("Review & Clean")
+        case .appUninstall(let path):
+            return "Uninstall \(URL(fileURLWithPath: path).lastPathComponent)"
+        case .settings:
+            return appState.l("Settings")
+        case .exclusions:
+            return appState.l("Scan Exclusions")
+        case .safety:
+            return appState.l("Protected Areas")
+        case .permissions:
+            return appState.l("Welcome to Reclaim")
+        case .unreadableAreas:
+            return "Unreadable Areas"
+        case .about:
+            return appState.l("About Reclaim")
         }
     }
-}
 
-private struct AppUninstallTarget: Identifiable {
-    var id: String { path }
-    let path: String
+    private var headerSystemImage: String {
+        switch appState.sidebarSelection {
+        case .home: "house.fill"
+        case .volume: "internaldrive.fill"
+        case .smartCategory(let category): category.systemImage
+        case .smartReview: "sparkles"
+        case .systemData: "gearshape.2.fill"
+        case .reviewAndClean: "checkmark.shield.fill"
+        case .appUninstall: "trash.fill"
+        case .settings: "gearshape.fill"
+        case .exclusions: "line.3.horizontal.decrease.circle.fill"
+        case .safety: "lock.shield.fill"
+        case .permissions: "checkmark.shield"
+        case .unreadableAreas: "eye.slash.fill"
+        case .about: "info.circle.fill"
+        }
+    }
+
+    private var headerTint: Color {
+        switch appState.sidebarSelection {
+        case .home, .volume: .accentColor
+        case .smartCategory: .blue
+        case .smartReview, .reviewAndClean: .green
+        case .systemData: .indigo
+        case .appUninstall, .unreadableAreas: .orange
+        case .settings, .exclusions: .accentColor
+        case .safety: .green
+        case .permissions, .about: .accentColor
+        }
+    }
+
+    private var headerContextBadge: String? {
+        switch appState.sidebarSelection {
+        case .volume:
+            if let tree = appState.activeTree {
+                return appState.formatBytes(tree.totalAllocatedSize)
+            }
+            return nil
+        case .smartReview:
+            if let safe = appState.ruleEvaluation?.totalSafeReclaimableBytes, safe > 0 {
+                return "\(appState.formatBytes(safe)) safe"
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
 }
