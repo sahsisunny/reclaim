@@ -1,0 +1,162 @@
+name: Release macOS Universal
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build_and_package:
+    name: Build Universal (macOS 15+ & 26+ Apple Intelligence)
+    runs-on: macos-26
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version & tag metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Verify macOS 26+ SDK for Apple Intelligence (FoundationModels)
+        run: |
+          swift --version
+          xcodebuild -version
+          xcrun --show-sdk-version
+
+      - name: Run test suite on macOS 26
+        run: swift test -Xswiftc -warnings-as-errors
+
+      - name: Build & package Universal Reclaim.app (.dmg + .zip)
+        env:
+          APPLE_CODESIGN_IDENTITY: "-"
+        run: |
+          chmod +x scripts/build-app.sh
+          ./scripts/build-app.sh release --universal --package --version="${{ steps.meta.outputs.version }}"
+
+      - name: Generate Sparkle-compatible appcast.xml
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          zip_bytes = Path("dist/Reclaim-macOS-Universal.zip").stat().st_size
+          pub_date = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <channel>
+              <title>Reclaim for macOS Changelog</title>
+              <link>https://reclaim.sunnysahsi.com</link>
+              <description>Most recent releases of Reclaim for macOS.</description>
+              <language>en</language>
+              <item>
+                <title>Reclaim {tag}</title>
+                <pubDate>{pub_date}</pubDate>
+                <sparkle:version>1</sparkle:version>
+                <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
+                <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+                <description><![CDATA[Universal macOS release (Apple Silicon + Intel) for macOS 15.0+ with weak-linked Apple Intelligence FoundationModels support on macOS 26+.]]></description>
+                <enclosure url="https://github.com/{repo}/releases/download/{tag}/Reclaim-macOS-Universal.zip" length="{zip_bytes}" type="application/octet-stream" />
+              </item>
+            </channel>
+          </rss>
+          """
+          lines = [line[10:] if line.startswith("          ") else line for line in xml.splitlines()]
+          Path("dist/appcast.xml").write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload release build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reclaim-dist
+          path: dist/
+
+  verify_macos_15:
+    name: Verify Backward Compatibility on macOS 15
+    needs: build_and_package
+    runs-on: macos-15
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: reclaim-dist
+          path: dist
+
+      - name: Verify Universal binary, minos 15.0, weak FoundationModels & CLI execution on macOS 15
+        run: |
+          mkdir -p verify-app verify-cli
+          ditto -x -k dist/Reclaim-macOS-Universal.zip verify-app
+          ditto -x -k dist/reclaim-bench-macOS-Universal.zip verify-cli
+          codesign --verify --deep --strict verify-app/Reclaim.app
+          LIPO_INFO="$(lipo -info verify-app/Reclaim.app/Contents/MacOS/Reclaim)"
+          printf '%s\n' "$LIPO_INFO" | grep -q "arm64"
+          printf '%s\n' "$LIPO_INFO" | grep -q "x86_64"
+          LC_DUMP="$(otool -l verify-app/Reclaim.app/Contents/MacOS/Reclaim)"
+          printf '%s\n' "$LC_DUMP" | grep -q "minos 15.0"
+          DYLIB_DUMP="$(otool -L -arch all verify-app/Reclaim.app/Contents/MacOS/Reclaim)"
+          printf '%s\n' "$DYLIB_DUMP"
+          if printf '%s\n' "$DYLIB_DUMP" | grep "FoundationModels" | grep -qv "weak"; then
+            echo "ERROR: FoundationModels is strongly linked!" >&2
+            exit 1
+          fi
+          chmod +x verify-cli/reclaim-bench
+          ./verify-cli/reclaim-bench volumes
+
+  publish_release:
+    name: Publish GitHub Release
+    needs: [build_and_package, verify_macos_15]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: reclaim-dist
+          path: dist
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build_and_package.outputs.tag }}
+          name: "Reclaim ${{ needs.build_and_package.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ### Reclaim for macOS (${{ needs.build_and_package.outputs.tag }})
+
+            Universal macOS build (`arm64` Apple Silicon + `x86_64` Intel):
+            - **macOS 15.0+ (Sequoia):** Runs natively with full offline storage mapping, Smart Review, Collector Dry-Run, and Trash-First Undo.
+            - **macOS 26.0+ (Tahoe & Apple Intelligence):** Weak-linked `FoundationModels` unlocks strictly on-device path explanations when Apple Intelligence is enabled, while keeping full backward compatibility below macOS 26.
+
+            Verify checksums with `shasum -a 256 -c SHA256SUMS.txt`.
+          files: |
+            dist/Reclaim-macOS-Universal.dmg
+            dist/Reclaim-macOS-Universal.zip
+            dist/reclaim-bench-macOS-Universal.zip
+            dist/SHA256SUMS.txt
+            dist/appcast.xml
