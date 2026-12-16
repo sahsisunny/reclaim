@@ -5,7 +5,6 @@ import SwiftUI
 struct MenuBarView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -13,7 +12,7 @@ struct MenuBarView: View {
                 volumeSummary(startup)
             } else {
                 Text("Reading volume information…")
-                    .font(.callout)
+                    .font(ReclaimTypography.body)
                     .foregroundStyle(.secondary)
             }
 
@@ -23,7 +22,7 @@ struct MenuBarView: View {
                 Button {
                     openMainWindow(initialPath: appState.fileSystem.homeDirectoryPath)
                 } label: {
-                    Label("Quick Scan Home (~)", systemImage: "house")
+                    Label("Quick Scan Home (~)", systemImage: "person.crop.circle")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.reclaimPrimary(fullWidth: true))
@@ -57,14 +56,12 @@ struct MenuBarView: View {
                 Spacer()
 
                 Button("About") {
-                    openWindow(id: "about")
-                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    openMainPage(.about)
                 }
                 .buttonStyle(.reclaimLink)
 
                 Button("Settings") {
-                    openSettings()
-                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    openMainPage(.settings)
                 }
                 .buttonStyle(.reclaimLink)
 
@@ -90,10 +87,10 @@ struct MenuBarView: View {
             HStack(spacing: 8) {
                 ReclaimAppIconView(size: 22)
                 Text(volume.name)
-                    .font(.headline)
+                    .font(ReclaimTypography.sectionTitle)
                 Spacer()
                 Text(appState.formatBytes(volume.availableBytes) + " free")
-                    .font(.callout.weight(.semibold).monospacedDigit())
+                    .font(ReclaimTypography.bodyStrong.monospacedDigit())
                     .foregroundStyle(usedFrac > 0.88 ? .orange : .green)
             }
 
@@ -112,7 +109,7 @@ struct MenuBarView: View {
                 Spacer()
                 Text("Total: \(appState.formatBytes(volume.totalBytes))")
             }
-            .font(.caption)
+            .font(ReclaimTypography.secondary)
             .foregroundStyle(.secondary)
 
             if volume.purgeableBytes > 0 {
@@ -122,7 +119,7 @@ struct MenuBarView: View {
                     Text(appState.formatBytes(volume.purgeableBytes))
                         .foregroundStyle(.blue)
                 }
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.secondary)
             }
 
@@ -135,7 +132,7 @@ struct MenuBarView: View {
                         .foregroundStyle(.green)
                         .fontWeight(.semibold)
                 }
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
             }
         }
     }
@@ -144,5 +141,16 @@ struct MenuBarView: View {
         openWindow(id: "main", value: WindowLaunchContext(initialPath: initialPath))
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    private func openMainPage(_ selection: SidebarSelection) {
+        if appState.shared.windowNavigationCallbacks.isEmpty {
+            appState.shared.pendingNavigationSelection = selection
+            openMainWindow(initialPath: nil)
+        } else {
+            appState.shared.navigateAnyWindow(to: selection)
+            NSApplication.shared.setActivationPolicy(.regular)
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
     }
 }

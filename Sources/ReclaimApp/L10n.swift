@@ -1,55 +1,23 @@
 import Foundation
 import RulesEngine
 
-/// User-selectable display language for Reclaim UI labels (`en` / `hi` / system default).
-enum AppLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
-    case system
-    case english = "en"
-    case hindi = "hi"
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .system: "System Default"
-        case .english: "English"
-        case .hindi: "हिन्दी (Hindi)"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .system: "globe"
-        case .english: "textformat.abc"
-        case .hindi: "character.textbox"
-        }
-    }
-
-    /// Resolved ISO 639-1 language code (`"en"` or `"hi"`).
-    var resolvedCode: String {
-        switch self {
-        case .english:
-            return "en"
-        case .hindi:
-            return "hi"
-        case .system:
-            for preferred in Locale.preferredLanguages {
-                let code = Locale(identifier: preferred).language.languageCode?.identifier ?? preferred
-                if code.hasPrefix("hi") {
-                    return "hi"
-                }
-                if code.hasPrefix("en") {
-                    return "en"
-                }
-            }
-            return "en"
-        }
-    }
-}
-
-/// Loads localized strings from compiled `.lproj` bundles or `Localizable.xcstrings` in `Reclaim_ReclaimApp.bundle`.
+/// Resolves localized strings using the active macOS system language (`Locale.preferredLanguages`).
 enum L10n {
     private final class BundleToken {}
+
+    /// Resolved ISO 639-1 language code from macOS system preferences (`"en"` or `"hi"`).
+    static var systemLanguageCode: String {
+        for preferred in Locale.preferredLanguages {
+            let code = Locale(identifier: preferred).language.languageCode?.identifier ?? preferred
+            if code.hasPrefix("hi") {
+                return "hi"
+            }
+            if code.hasPrefix("en") {
+                return "en"
+            }
+        }
+        return "en"
+    }
 
     private struct XCStringsCatalog: Decodable {
         struct Entry: Decodable {
@@ -134,8 +102,8 @@ enum L10n {
         return [:]
     }
 
-    static func string(_ key: String, language: AppLanguage) -> String {
-        let code = language.resolvedCode
+    static func string(_ key: String) -> String {
+        let code = systemLanguageCode
 
         // 1. Try compiled .lproj inside resource bundle or main bundle (when built via Xcode / xcstringstool)
         if let lprojPath = resourceBundle?.path(forResource: code, ofType: "lproj")
@@ -161,7 +129,7 @@ enum L10n {
         return Bundle.main.localizedString(forKey: key, value: key, table: nil)
     }
 
-    static func riskName(_ risk: RiskLevel, language: AppLanguage) -> String {
-        string(risk.displayName, language: language)
+    static func riskName(_ risk: RiskLevel) -> String {
+        string(risk.displayName)
     }
 }

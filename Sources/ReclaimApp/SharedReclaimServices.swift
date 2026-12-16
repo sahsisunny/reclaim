@@ -6,7 +6,6 @@ import PlatformAbstraction
 import RulesEngine
 import ScannerCore
 import ReclaimPlatformMacOS
-import Snapshots
 import SwiftUI
 import WidgetKit
 
@@ -32,7 +31,6 @@ final class SharedReclaimServices {
     let permissionsProvider: MacOSPermissionsProvider
     let scanner: DiskScanner
     let collectorManager: CollectorManager
-    let snapshotStore: SnapshotStore
     let monitoringManager: MonitoringManager
     let rulePackUpdater: RulePackUpdater
     let signatureProvider: MacOSSignatureProvider
@@ -63,9 +61,6 @@ final class SharedReclaimServices {
     }
     var colorPalette: ColorPaletteMode {
         didSet { UserDefaults.standard.set(colorPalette.rawValue, forKey: Keys.colorPalette) }
-    }
-    var appLanguage: AppLanguage {
-        didSet { UserDefaults.standard.set(appLanguage.rawValue, forKey: Keys.appLanguage) }
     }
     var scanResourceMode: ScanResourceMode {
         didSet { UserDefaults.standard.set(scanResourceMode.rawValue, forKey: Keys.scanResourceMode) }
@@ -116,11 +111,10 @@ final class SharedReclaimServices {
         didSet { UserDefaults.standard.set(exclusions, forKey: Keys.exclusions) }
     }
 
-    // Volumes, Permissions & Saved Scans
+    // Volumes & Permissions
     var volumes: [VolumeInfo] = []
     var fdaStatus: FDAStatus = .unknown
     var localSnapshots: [LocalSnapshotInfo] = []
-    var savedScans: [SavedScanMetadata] = []
 
     // Collector State (mirrored from CollectorManager actor)
     var collectorItems: [CollectorItem] = []
@@ -129,6 +123,8 @@ final class SharedReclaimServices {
     var lastCleanupResult: CleanupExecutionResult?
     var lastUndoResult: UndoResult?
     var actionLog: [ActionLogEntry] = []
+    var isPerformingCleanup: Bool = false
+    var cleanupProgressLabel: String?
 
     // Privileged Helper (`ON-4`)
     var privilegedHelperStatus: PrivilegedHelperStatus = .notInstalled
@@ -150,6 +146,9 @@ final class SharedReclaimServices {
 
     // Window coordination callbacks (must NOT be @Observable so registering a window never invalidates SwiftUI scenes)
     @ObservationIgnored var windowInsightsCallbacks: [UUID: @MainActor () -> Void] = [:]
+    @ObservationIgnored var windowMutationCallbacks: [UUID: @MainActor (Set<String>) -> Void] = [:]
+    @ObservationIgnored var windowNavigationCallbacks: [UUID: @MainActor (SidebarSelection) -> Void] = [:]
+    @ObservationIgnored var pendingNavigationSelection: SidebarSelection?
     @ObservationIgnored var onOpenSmartReviewFromNotification: (@MainActor () -> Void)?
     @ObservationIgnored private var pendingAutoScanWindowIDs: Set<UUID> = []
 
@@ -172,7 +171,6 @@ final class SharedReclaimServices {
         static let appearanceMode = "reclaim.appearanceMode"
         static let sizeUnitStyle = "reclaim.sizeUnitStyle"
         static let colorPalette = "reclaim.colorPalette"
-        static let appLanguage = "reclaim.appLanguage"
         static let scanResourceMode = "reclaim.scanResourceMode"
         static let customMaxConcurrency = "reclaim.scanResource.customMaxConcurrency"
         static let customScanQoS = "reclaim.scanResource.customQoS"
@@ -202,9 +200,6 @@ final class SharedReclaimServices {
         let appSupportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("Reclaim", isDirectory: true)
         self.collectorManager = CollectorManager(safetyGuard: SafetyGuard(), storageDirectory: appSupportDir)
-        self.snapshotStore = SnapshotStore(
-            storageDirectory: appSupportDir?.appendingPathComponent("Snapshots", isDirectory: true)
-        )
         self.monitoringManager = MonitoringManager()
         self.rulePackUpdater = RulePackUpdater()
         self.signatureProvider = MacOSSignatureProvider()
@@ -242,12 +237,7 @@ final class SharedReclaimServices {
             self.colorPalette = .standard
         }
 
-        if let rawLang = defaults.string(forKey: Keys.appLanguage),
-           let lang = AppLanguage(rawValue: rawLang) {
-            self.appLanguage = lang
-        } else {
-            self.appLanguage = .system
-        }
+        defaults.removeObject(forKey: "reclaim.appLanguage")
 
         if let rawResource = defaults.string(forKey: Keys.scanResourceMode),
            let resourceMode = ScanResourceMode(rawValue: rawResource) {
@@ -322,7 +312,6 @@ final class SharedReclaimServices {
         await refreshPrivilegedHelperStatus()
         await refreshVolumesAndPermissions()
         await syncCollectorState()
-        await refreshSavedScans()
         updateWidgetSnapshot(safeReclaimableBytes: nil)
     }
 
@@ -370,13 +359,30 @@ final class SharedReclaimServices {
         max(latestSafeReclaimableBytes, monitoringManager.lastQuickScanReclaimableBytes)
     }
 
+    func navigateAnyWindow(to selection: SidebarSelection) {
+        if let first = windowNavigationCallbacks.values.first {
+            first(selection)
+        } else {
+            pendingNavigationSelection = selection
+        }
+    }
+
     func notifyInsightsChanged() {
         for callback in windowInsightsCallbacks.values {
             callback()
         }
     }
 
-    // MARK: - Volumes, Collector & Snapshots
+    func notifyWorkspaceMutated(changedPaths: Set<String>) async {
+        await syncCollectorState()
+        await refreshVolumesAndPermissions()
+
+        for callback in windowMutationCallbacks.values {
+            callback(changedPaths)
+        }
+    }
+
+    // MARK: - Volumes & Collector
 
     func refreshVolumesAndPermissions() async {
         let volProvider = self.volumeProvider
@@ -414,15 +420,6 @@ final class SharedReclaimServices {
         self.collectorTotalBytes = total
         self.ignoredPaths = ignored
         self.actionLog = log
-    }
-
-    func refreshSavedScans() async {
-        do {
-            let list = try await snapshotStore.listSnapshots()
-            self.savedScans = list
-        } catch {
-            self.savedScans = []
-        }
     }
 
     // MARK: - Widget Snapshot & Monitoring (`MH-2`, `MH-3`)

@@ -61,12 +61,6 @@
         "hi" : { "stringUnit" : { "state" : "translated", "value" : "कलेक्टर खाली है — एक्सप्लोरर, स्मार्ट रिव्यू या स्मार्ट श्रेणियों से फ़ाइलें जोड़ें।" } }
       }
     },
-    "Compare Scans" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare Scans" } },
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्कैन की तुलना करें" } }
-      }
-    },
     "Continue" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Continue" } },
@@ -127,22 +121,22 @@
         "hi" : { "stringUnit" : { "state" : "translated", "value" : "शुरू करें" } }
       }
     },
-    "Insights & History" : {
+    "Home" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insights & History" } },
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंतर्दृष्टि और इतिहास" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Home" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "होम" } }
+      }
+    },
+    "Insights" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insights" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंतर्दृष्टि" } }
       }
     },
     "Inspector" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspector" } },
         "hi" : { "stringUnit" : { "state" : "translated", "value" : "निरीक्षक" } }
-      }
-    },
-    "Language" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Language" } },
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "भाषा" } }
       }
     },
     "Local APFS Time Machine Snapshots" : {
@@ -235,22 +229,22 @@
         "hi" : { "stringUnit" : { "state" : "translated", "value" : "सुरक्षित" } }
       }
     },
-    "Save Snapshot" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save Snapshot" } },
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्नैपशॉट सहेजें" } }
-      }
-    },
-    "Saved Scans & Timeline" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved Scans & Timeline" } },
-        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहेजे गए स्कैन और टाइमलाइन" } }
-      }
-    },
     "Scan Folder" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan Folder" } },
         "hi" : { "stringUnit" : { "state" : "translated", "value" : "फ़ोल्डर स्कैन करें" } }
+      }
+    },
+    "Scanning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scanning" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्कैनिंग" } }
+      }
+    },
+    "Security & Updates" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Security & Updates" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सुरक्षा और अपडेट" } }
       }
     },
     "Similar Photos" : {

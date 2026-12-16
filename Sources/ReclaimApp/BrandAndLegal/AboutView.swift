@@ -48,33 +48,25 @@ enum ReclaimAppMetadata {
 
 struct AboutView: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.openWindow) private var openWindow
 
     var embeddedInSettings: Bool = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                heroHeader
-                pillarsRow
-                systemDetailsCard
-                architectureCard
-                developerCard
-                linksAndActionsSection
+        ReclaimPageScrollView {
+            heroHeader
+            pillarsRow
+            systemDetailsCard
+            architectureCard
+            developerCard
+            linksAndActionsSection
 
-                Text(ReclaimAppMetadata.copyrightNotice)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 2)
-                    .padding(.bottom, 6)
-            }
-            .padding(embeddedInSettings ? 20 : 24)
+            Text(ReclaimAppMetadata.copyrightNotice)
+                .font(ReclaimTypography.secondary)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 2)
+                .padding(.bottom, 6)
         }
-        .frame(
-            width: embeddedInSettings ? nil : 540,
-            height: embeddedInSettings ? nil : 660
-        )
-        .background(embeddedInSettings ? Color.clear : Color(nsColor: .windowBackgroundColor))
     }
 
     private var heroHeader: some View {
@@ -82,13 +74,13 @@ struct AboutView: View {
             ReclaimAppIconView(size: embeddedInSettings ? 84 : 96)
 
             Text(ReclaimAppMetadata.appName)
-                .font(.largeTitle.bold())
+                .font(ReclaimTypography.pageTitle)
 
             Text(ReclaimAppMetadata.tagline)
-                .font(.callout)
+                .font(ReclaimTypography.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 400)
+                .frame(maxWidth: 440)
 
             HStack(spacing: 8) {
                 Label("Version \(ReclaimAppMetadata.marketingVersion) (\(ReclaimAppMetadata.buildNumber))", systemImage: "tag.fill")
@@ -99,12 +91,13 @@ struct AboutView: View {
                     .foregroundStyle(.tertiary)
                 Link("reclaim.sunnysahsi.com", destination: ReclaimAppMetadata.websiteURL)
             }
-            .font(.caption.weight(.medium))
+            .font(ReclaimTypography.secondary.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
             .background(.quaternary.opacity(0.45), in: Capsule())
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var pillarsRow: some View {
@@ -120,133 +113,119 @@ struct AboutView: View {
     }
 
     private var systemDetailsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Environment & Engine", systemImage: "info.circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Button {
-                    copySystemSummary()
-                } label: {
-                    Label("Copy Info", systemImage: "doc.on.doc")
-                }
-                .buttonStyle(.reclaimSecondary)
-                .controlSize(.small)
+        ReclaimSectionCard(
+            icon: "info.circle.fill",
+            tint: .accentColor,
+            title: "Environment & Engine",
+            subtitle: "macOS runtime, rule catalog, and volume inspection status."
+        ) {
+            Button {
+                copySystemSummary()
+            } label: {
+                Label("Copy Info", systemImage: "doc.on.doc")
             }
-
-            Divider()
-
-            detailRow(icon: "desktopcomputer", label: "Operating System", value: ReclaimAppMetadata.macOSVersionLabel)
-            detailRow(icon: "checklist", label: "Cleanup Rule Pack", value: "v\(appState.rulePack.version) (\(appState.rulePack.rules.count) rules)")
-            detailRow(
-                icon: appState.fdaStatus == .granted ? "checkmark.shield.fill" : "exclamationmark.shield",
-                label: "Full Disk Access",
-                value: appState.fdaStatus == .granted ? "Granted" : "Limited Mode"
-            )
-            detailRow(icon: "internaldrive", label: "Mounted Volumes", value: "\(appState.volumes.count)")
+            .buttonStyle(.reclaimSecondary)
+            .controlSize(.small)
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                detailRow(icon: "desktopcomputer", label: "Operating System", value: ReclaimAppMetadata.macOSVersionLabel)
+                detailRow(icon: "checklist", label: "Cleanup Rule Pack", value: "v\(appState.rulePack.version) (\(appState.rulePack.rules.count) rules)")
+                detailRow(
+                    icon: appState.fdaStatus == .granted ? "checkmark.shield.fill" : "exclamationmark.shield",
+                    label: "Full Disk Access",
+                    value: appState.fdaStatus == .granted ? "Granted" : "Limited Mode"
+                )
+                detailRow(icon: "internaldrive", label: "Mounted Volumes", value: "\(appState.volumes.count)")
+            }
         }
-        .padding(14)
-        .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.quaternary, lineWidth: 1)
-        )
     }
 
     private var architectureCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Built with Modular Swift 6 Architecture", systemImage: "shippingbox.fill")
-                .font(.subheadline.weight(.semibold))
-
-            Divider()
-
-            moduleRow(icon: "magnifyingglass.circle.fill", color: .blue, name: "ScannerCore", summary: "Parallel bulk-attribute traversal, APFS firmlink & cloud placeholder accounting.")
-            moduleRow(icon: "sparkles", color: .green, name: "RulesEngine", summary: "Declarative JSON cleanup rules with risk tiers and regeneration notes.")
-            moduleRow(icon: "shield.lefthalf.filled", color: .orange, name: "CleanupPlanner", summary: "Dry-run preview, SafetyGuard denylists, Trash receipts, and Undo.")
-            moduleRow(icon: "clock.arrow.circlepath", color: .purple, name: "Snapshots", summary: "Local scan history, 30-day timeline tracking, and CSV/JSON exports.")
+        ReclaimSectionCard(
+            icon: "shippingbox.fill",
+            tint: .purple,
+            title: "Built with Modular Swift 6 Architecture",
+            subtitle: "Strictly typed packages separating APFS scanning, rules, and cleanup safety."
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                moduleRow(icon: "magnifyingglass.circle.fill", color: .blue, name: "ScannerCore", summary: "Parallel bulk-attribute traversal, APFS firmlink & cloud placeholder accounting.")
+                moduleRow(icon: "sparkles", color: .green, name: "RulesEngine", summary: "Declarative JSON cleanup rules with risk tiers and regeneration notes.")
+                moduleRow(icon: "shield.lefthalf.filled", color: .orange, name: "CleanupPlanner", summary: "Dry-run preview, SafetyGuard denylists, Trash receipts, and Undo.")
+                moduleRow(icon: "doc.text.magnifyingglass", color: .purple, name: "Snapshots", summary: "Active scan CSV and JSON report exporter.")
+            }
         }
-        .padding(14)
-        .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.quaternary, lineWidth: 1)
-        )
     }
 
     private var developerCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Developer & Contact", systemImage: "person.crop.circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Link("sunnysahsi.com", destination: ReclaimAppMetadata.developerWebsiteURL)
-                    .font(.caption.weight(.medium))
-            }
+        ReclaimSectionCard(
+            icon: "person.crop.circle.fill",
+            tint: .blue,
+            title: "Developer & Contact",
+            subtitle: "\(ReclaimAppMetadata.developerName) • \(ReclaimAppMetadata.developerRole)"
+        ) {
+            Link("sunnysahsi.com", destination: ReclaimAppMetadata.developerWebsiteURL)
+                .font(ReclaimTypography.secondary.weight(.medium))
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                detailRow(icon: "person.text.rectangle", label: "Developer", value: "\(ReclaimAppMetadata.developerName) (\(ReclaimAppMetadata.developerRole))")
+                HStack(spacing: 8) {
+                    Image(systemName: "envelope.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 16)
+                        .font(ReclaimTypography.secondary)
+                    Text("Email")
+                        .font(ReclaimTypography.body)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Link(ReclaimAppMetadata.supportEmail, destination: ReclaimAppMetadata.supportEmailURL)
+                        .font(ReclaimTypography.secondaryMono.weight(.medium))
+                }
 
-            Divider()
-
-            detailRow(icon: "person.text.rectangle", label: "Developer", value: "\(ReclaimAppMetadata.developerName) (\(ReclaimAppMetadata.developerRole))")
-            HStack(spacing: 8) {
-                Image(systemName: "envelope.fill")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16)
-                    .font(.caption)
-                Text("Email")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Link(ReclaimAppMetadata.supportEmail, destination: ReclaimAppMetadata.supportEmailURL)
-                    .font(.caption.weight(.medium).monospaced())
+                HStack(spacing: 12) {
+                    Link("Portfolio", destination: ReclaimAppMetadata.developerWebsiteURL)
+                    Text("•").foregroundStyle(.tertiary)
+                    Link("GitHub", destination: ReclaimAppMetadata.developerGitHubURL)
+                    Text("•").foregroundStyle(.tertiary)
+                    Link("LinkedIn", destination: ReclaimAppMetadata.developerLinkedInURL)
+                    Text("•").foregroundStyle(.tertiary)
+                    Link("X", destination: ReclaimAppMetadata.developerTwitterURL)
+                }
+                .font(ReclaimTypography.body)
+                .padding(.top, 2)
             }
-
-            HStack(spacing: 12) {
-                Link("Portfolio", destination: ReclaimAppMetadata.developerWebsiteURL)
-                Text("•").foregroundStyle(.tertiary)
-                Link("GitHub", destination: ReclaimAppMetadata.developerGitHubURL)
-                Text("•").foregroundStyle(.tertiary)
-                Link("LinkedIn", destination: ReclaimAppMetadata.developerLinkedInURL)
-                Text("•").foregroundStyle(.tertiary)
-                Link("X", destination: ReclaimAppMetadata.developerTwitterURL)
-            }
-            .font(.caption)
-            .padding(.top, 2)
         }
-        .padding(14)
-        .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(.quaternary, lineWidth: 1)
-        )
     }
 
     private var linksAndActionsSection: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Button {
-                    openWindow(id: "privacy")
+                    NSWorkspace.shared.open(ReclaimAppMetadata.privacyURL)
                 } label: {
                     Label("Privacy Policy", systemImage: "hand.raised.fill")
                 }
                 .buttonStyle(.reclaimTile(tint: .green))
+                .help(ReclaimAppMetadata.privacyURL.absoluteString)
 
                 Button {
-                    openWindow(id: "terms")
+                    NSWorkspace.shared.open(ReclaimAppMetadata.termsURL)
                 } label: {
                     Label("Terms of Use", systemImage: "doc.text.fill")
                 }
                 .buttonStyle(.reclaimTile(tint: .orange))
+                .help(ReclaimAppMetadata.termsURL.absoluteString)
             }
 
             HStack(spacing: 8) {
                 Button {
-                    appState.showSafetySheet = true
+                    appState.openInPage(.safety)
                 } label: {
                     Label("What Reclaim Never Touches", systemImage: "lock.shield")
                 }
                 .buttonStyle(.reclaimTile(tint: .blue))
 
                 Button {
-                    appState.showOnboarding = true
+                    appState.openInPage(.permissions)
                 } label: {
                     Label("Permissions & Setup Guide", systemImage: "checklist")
                 }
@@ -257,12 +236,8 @@ struct AboutView: View {
                 Link("About Page", destination: ReclaimAppMetadata.aboutURL)
                 Text("•").foregroundStyle(.tertiary)
                 Link("Safety Rules", destination: ReclaimAppMetadata.safetyURL)
-                Text("•").foregroundStyle(.tertiary)
-                Link("Privacy Online", destination: ReclaimAppMetadata.privacyURL)
-                Text("•").foregroundStyle(.tertiary)
-                Link("Terms Online", destination: ReclaimAppMetadata.termsURL)
             }
-            .font(.caption)
+            .font(ReclaimTypography.secondary)
             .padding(.top, 2)
         }
     }
@@ -271,14 +246,14 @@ struct AboutView: View {
         HStack(spacing: 7) {
             Image(systemName: icon)
                 .foregroundStyle(color)
-                .font(.caption)
+                .font(ReclaimTypography.body)
             Text(title)
-                .font(.caption.weight(.medium))
+                .font(ReclaimTypography.bodyMedium)
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
         .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
     }
 
@@ -287,13 +262,13 @@ struct AboutView: View {
             Image(systemName: icon)
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
             Text(label)
-                .font(.caption)
+                .font(ReclaimTypography.body)
                 .foregroundStyle(.secondary)
             Spacer()
             Text(value)
-                .font(.caption.weight(.medium).monospacedDigit())
+                .font(ReclaimTypography.bodyNumeric.weight(.medium))
         }
     }
 
@@ -301,13 +276,13 @@ struct AboutView: View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: icon)
                 .foregroundStyle(color)
-                .font(.callout)
+                .font(ReclaimTypography.body)
                 .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.caption.weight(.semibold))
+                    .font(ReclaimTypography.bodyStrong)
                 Text(summary)
-                    .font(.caption2)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

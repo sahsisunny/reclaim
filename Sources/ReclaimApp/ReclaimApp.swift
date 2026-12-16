@@ -50,6 +50,8 @@ private struct WindowScopedRootView: View {
                     }
                     .onDisappear {
                         shared.windowInsightsCallbacks.removeValue(forKey: appState.windowID)
+                        shared.windowMutationCallbacks.removeValue(forKey: appState.windowID)
+                        shared.windowNavigationCallbacks.removeValue(forKey: appState.windowID)
                     }
             } else {
                 Color.clear
@@ -93,8 +95,15 @@ struct ReclaimApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button(rootAppState.l("About Reclaim")) {
-                    openWindow(id: "about")
+                    activeAppState.openInPage(.about)
                 }
+            }
+
+            CommandGroup(replacing: .appSettings) {
+                Button(rootAppState.l("Settings…")) {
+                    activeAppState.openInPage(.settings)
+                }
+                .keyboardShortcut(",", modifiers: [.command])
             }
 
             CommandGroup(replacing: .newItem) {
@@ -124,12 +133,6 @@ struct ReclaimApp: App {
             }
 
             CommandGroup(after: .saveItem) {
-                Button(activeAppState.l("Save Snapshot")) {
-                    activeAppState.saveCurrentSnapshot()
-                }
-                .keyboardShortcut("s", modifiers: [.command])
-                .disabled(activeAppState.scanTree == nil)
-
                 Button("Export Scan as CSV…") {
                     activeAppState.exportCurrentScanCSV()
                 }
@@ -219,54 +222,23 @@ struct ReclaimApp: App {
 
             CommandGroup(replacing: .help) {
                 Button("What Reclaim Never Touches…") {
-                    activeAppState.showSafetySheet = true
+                    activeAppState.openInPage(.safety)
                 }
                 Button("Welcome & Full Disk Access Guide…") {
-                    activeAppState.showOnboarding = true
+                    activeAppState.openInPage(.permissions)
                 }
                 Divider()
                 Button("Privacy Policy…") {
-                    openWindow(id: "privacy")
+                    NSWorkspace.shared.open(ReclaimAppMetadata.privacyURL)
                 }
                 Button("Terms of Use…") {
-                    openWindow(id: "terms")
+                    NSWorkspace.shared.open(ReclaimAppMetadata.termsURL)
                 }
                 Divider()
                 Button(rootAppState.l("About Reclaim")) {
-                    openWindow(id: "about")
+                    activeAppState.openInPage(.about)
                 }
             }
-        }
-
-        Window(rootAppState.l("About Reclaim"), id: "about") {
-            AboutView()
-                .environment(rootAppState)
-                .environment(sharedServices)
-                .preferredColorScheme(sharedServices.appearanceMode.colorScheme)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Privacy Policy", id: "privacy") {
-            PrivacyView()
-                .environment(rootAppState)
-                .environment(sharedServices)
-                .preferredColorScheme(sharedServices.appearanceMode.colorScheme)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Terms of Use", id: "terms") {
-            TermsView()
-                .environment(rootAppState)
-                .environment(sharedServices)
-                .preferredColorScheme(sharedServices.appearanceMode.colorScheme)
-        }
-        .windowResizability(.contentSize)
-
-        Settings {
-            SettingsView()
-                .environment(rootAppState)
-                .environment(sharedServices)
-                .preferredColorScheme(sharedServices.appearanceMode.colorScheme)
         }
 
         MenuBarExtra {

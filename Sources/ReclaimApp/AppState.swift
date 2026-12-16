@@ -184,12 +184,28 @@ enum TreemapColorMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum SidebarSelection: Hashable, Sendable {
+    case home
     case volume(String)
     case smartCategory(SmartCategoryKind)
     case smartReview
     case systemData
-    case snapshots
-    case historyCompare
+    case reviewAndClean
+    case appUninstall(String)
+    case settings
+    case exclusions
+    case safety
+    case permissions
+    case unreadableAreas
+    case about
+
+    var isInPageUtility: Bool {
+        switch self {
+        case .home, .volume, .smartCategory, .smartReview, .systemData:
+            return false
+        default:
+            return true
+        }
+    }
 }
 
 struct BreadcrumbItem: Identifiable, Hashable, Sendable {
@@ -208,15 +224,6 @@ enum ByteFormatting {
         formatter.isAdaptive = true
         return formatter.string(fromByteCount: Int64(clamping: bytes))
     }
-
-    static func formatSignedDelta(_ delta: Int64, unitStyle: SizeUnitStyle) -> String {
-        if delta == 0 {
-            return "0 B"
-        }
-        let magnitude = delta.magnitude
-        let formatted = format(magnitude, unitStyle: unitStyle)
-        return delta > 0 ? "+\(formatted)" : "-\(formatted)"
-    }
 }
 
 // MARK: - Per-Window AppState
@@ -234,7 +241,6 @@ final class AppState {
     var permissionsProvider: MacOSPermissionsProvider { shared.permissionsProvider }
     var scanner: DiskScanner { shared.scanner }
     var collectorManager: CollectorManager { shared.collectorManager }
-    var snapshotStore: SnapshotStore { shared.snapshotStore }
     var monitoringManager: MonitoringManager { shared.monitoringManager }
     var rulePack: RulePack { shared.rulePack }
     var rulePackSignatureStatus: RulePackSignatureStatus { shared.rulePackSignatureStatus }
@@ -255,10 +261,6 @@ final class AppState {
     var colorPalette: ColorPaletteMode {
         get { shared.colorPalette }
         set { shared.colorPalette = newValue }
-    }
-    var appLanguage: AppLanguage {
-        get { shared.appLanguage }
-        set { shared.appLanguage = newValue }
     }
     var scanResourceMode: ScanResourceMode {
         get { shared.scanResourceMode }
@@ -296,11 +298,12 @@ final class AppState {
     var volumes: [VolumeInfo] { shared.volumes }
     var fdaStatus: FDAStatus { shared.fdaStatus }
     var localSnapshots: [LocalSnapshotInfo] { shared.localSnapshots }
-    var savedScans: [SavedScanMetadata] { shared.savedScans }
 
     var collectorItems: [CollectorItem] { shared.collectorItems }
     var collectorTotalBytes: UInt64 { shared.collectorTotalBytes }
     var ignoredPaths: Set<String> { shared.ignoredPaths }
+    var isPerformingCleanup: Bool { shared.isPerformingCleanup }
+    var cleanupProgressLabel: String? { shared.cleanupProgressLabel }
     var lastCleanupResult: CleanupExecutionResult? {
         get { shared.lastCleanupResult }
         set { shared.lastCleanupResult = newValue }
@@ -347,19 +350,19 @@ final class AppState {
     var systemDataBreakdown: SystemDataBreakdown?
     var duplicateGroups: [DuplicateGroup] = []
     var similarPhotoGroups: [SimilarPhotoGroup] = []
-    var timelinePoints: [TimelinePoint] = []
     var isFindingDuplicates: Bool = false
     var isFindingSimilarPhotos: Bool = false
 
-    // Per-Window Sheets & Navigation
-    var sidebarSelection: SidebarSelection = .volume("/")
+    // Per-Window In-Page Navigation
+    var sidebarSelection: SidebarSelection = .home {
+        didSet {
+            if !sidebarSelection.isInPageUtility {
+                previousNonUtilitySelection = sidebarSelection
+            }
+        }
+    }
+    var previousNonUtilitySelection: SidebarSelection = .home
     var showInspector: Bool = true
-    var showOnboarding: Bool = false
-    var showReviewAndClean: Bool = false
-    var showSafetySheet: Bool = false
-    var showUnreadableAreasSheet: Bool = false
-    var showExclusionsSheet: Bool = false
-    var appUninstallTargetPath: String?
     var statusToastMessage: String?
 
     // Private Task Handles
@@ -377,11 +380,22 @@ final class AppState {
         isAuxiliaryRoot: Bool = false
     ) {
         self.shared = shared
-        self.showOnboarding = !isAuxiliaryRoot && !shared.hasCompletedOnboarding
+        if let pending = shared.pendingNavigationSelection {
+            shared.pendingNavigationSelection = nil
+            self.sidebarSelection = pending
+        } else if !isAuxiliaryRoot && !shared.hasCompletedOnboarding {
+            self.sidebarSelection = .permissions
+        }
 
         let id = self.windowID
         shared.windowInsightsCallbacks[id] = { [weak self] in
             self?.recomputeInsights()
+        }
+        shared.windowMutationCallbacks[id] = { [weak self] paths in
+            self?.applyWorkspaceMutation(changedPaths: paths)
+        }
+        shared.windowNavigationCallbacks[id] = { [weak self] selection in
+            self?.openInPage(selection)
         }
 
         if let startup = shared.startupVolume {
@@ -412,21 +426,17 @@ final class AppState {
     // MARK: - Localization Helpers
 
     func l(_ key: String) -> String {
-        L10n.string(key, language: shared.appLanguage)
+        L10n.string(key)
     }
 
     func localizedRiskName(_ risk: RiskLevel) -> String {
-        L10n.riskName(risk, language: shared.appLanguage)
+        L10n.riskName(risk)
     }
 
     // MARK: - Formatting & Computed Helpers
 
     func formatBytes(_ bytes: UInt64) -> String {
         ByteFormatting.format(bytes, unitStyle: sizeUnitStyle)
-    }
-
-    func formatSignedDelta(_ delta: Int64) -> String {
-        ByteFormatting.formatSignedDelta(delta, unitStyle: sizeUnitStyle)
     }
 
     var startupVolume: VolumeInfo? {
@@ -487,6 +497,44 @@ final class AppState {
         guard let tree = activeTree, selectedNodeID != invalidNodeID else { return nil }
         let path = tree.path(of: selectedNodeID)
         return path.isEmpty ? nil : path
+    }
+
+    var isBusy: Bool {
+        activeProgressLabel != nil
+    }
+
+    var activeProgressLabel: String? {
+        if isScanning {
+            if isPaused {
+                if let p = scanProgress {
+                    return "Paused • \(p.scannedFiles.formatted()) files"
+                }
+                return "Scan Paused"
+            }
+            if let p = scanProgress {
+                return "Scanning • \(p.scannedFiles.formatted()) files · \(formatBytes(p.totalAllocatedBytes))"
+            }
+            return "Scanning disk…"
+        }
+        if isIncrementalRescanning {
+            return "Refreshing disk changes…"
+        }
+        if shared.isPerformingCleanup {
+            return shared.cleanupProgressLabel ?? "Processing cleanup…"
+        }
+        if isFindingDuplicates {
+            return "Scanning exact duplicates…"
+        }
+        if isFindingSimilarPhotos {
+            return "Analyzing similar photos…"
+        }
+        if shared.isUpdatingRulePack {
+            return "Fetching signed rule pack…"
+        }
+        if shared.isCheckingForUpdates {
+            return "Checking for updates…"
+        }
+        return nil
     }
 
     var isSearchOrDeepFilterActive: Bool {
@@ -706,6 +754,140 @@ final class AppState {
         }
     }
 
+    func applyWorkspaceMutation(changedPaths: Set<String>) {
+        // Filter stale duplicate/similar groups immediately on every open screen.
+        let fs = self.fileSystem
+        if !duplicateGroups.isEmpty {
+            duplicateGroups = duplicateGroups.compactMap { group in
+                let remaining = group.paths.filter { fs.exists(at: $0) }
+                guard remaining.count >= 2 else { return nil }
+                let remainingIndices = group.paths.enumerated().compactMap { idx, path in
+                    fs.exists(at: path) ? idx : nil
+                }
+                let nodeIDs = remainingIndices.compactMap { idx in
+                    idx < group.nodeIDs.count ? group.nodeIDs[idx] : nil
+                }
+                return DuplicateGroup(
+                    id: group.id,
+                    sha256: group.sha256,
+                    fileSize: group.fileSize,
+                    nodeIDs: nodeIDs,
+                    paths: remaining
+                )
+            }
+        }
+
+        if !similarPhotoGroups.isEmpty {
+            let treeSnapshot = scanTree
+            similarPhotoGroups = similarPhotoGroups.compactMap { group in
+                let survivingIndices = group.paths.enumerated().compactMap { idx, path in
+                    fs.exists(at: path) ? idx : nil
+                }
+                guard survivingIndices.count >= 2 else { return nil }
+                let paths = survivingIndices.map { group.paths[$0] }
+                let nodeIDs = survivingIndices.compactMap { idx in
+                    idx < group.nodeIDs.count ? group.nodeIDs[idx] : nil
+                }
+                let sizes: [UInt64] = nodeIDs.compactMap { id in
+                    treeSnapshot?.node(id: id)?.allocatedSize
+                }
+                let total = sizes.isEmpty ? group.totalBytes : sizes.reduce(0, &+)
+                let maxSize = sizes.max() ?? 0
+                let savings = total > maxSize ? (total - maxSize) : group.potentialSavingsBytes
+                return SimilarPhotoGroup(
+                    id: group.id,
+                    nodeIDs: nodeIDs,
+                    paths: paths,
+                    totalBytes: total,
+                    potentialSavingsBytes: savings,
+                    maxHammingDistance: group.maxHammingDistance
+                )
+            }
+        }
+
+        guard let previousTree = scanTree, !isScanning else {
+            recomputeInsights()
+            return
+        }
+
+        let rootNorm = ScanTree.normalizePath(previousTree.rootPath)
+        var overlapping: Set<String> = []
+        for raw in changedPaths {
+            let norm = ScanTree.normalizePath(raw)
+            let parent = (norm as NSString).deletingLastPathComponent
+            for candidate in [norm, parent] where !candidate.isEmpty {
+                if rootNorm == "/" || candidate == rootNorm || candidate.hasPrefix(rootNorm + "/") {
+                    overlapping.insert(candidate)
+                }
+            }
+        }
+
+        guard !overlapping.isEmpty, !isIncrementalRescanning else {
+            recomputeInsights()
+            return
+        }
+
+        let currentPath =
+            currentNodeID != invalidNodeID
+            ? previousTree.path(of: currentNodeID) : previousTree.rootPath
+        let selectedPathBefore =
+            selectedNodeID != invalidNodeID
+            ? previousTree.path(of: selectedNodeID) : previousTree.rootPath
+        let config = ScanConfiguration(
+            rootPath: previousTree.rootPath,
+            skipOtherMounts: true,
+            exclusions: exclusions,
+            expandPackages: true,
+            maxConcurrency: shared.effectiveMaxConcurrency,
+            qos: shared.effectiveScanQoS,
+            emitPartialTrees: shared.effectiveEmitPartialTrees,
+            partialTreeInterval: shared.effectivePartialTreeInterval
+        )
+        let diskScanner = self.scanner
+        isIncrementalRescanning = true
+
+        Task { [weak self] in
+            guard let self else { return }
+            defer { self.isIncrementalRescanning = false }
+            do {
+                let updatedTree = try await diskScanner.incrementalRescan(
+                    previousTree: previousTree,
+                    changedPaths: overlapping,
+                    configuration: config
+                )
+                self.pendingChangedPaths.subtract(changedPaths)
+                self.scanTree = updatedTree
+
+                let resolvedCurrent = Self.nearestSurvivingNodeID(for: currentPath, in: updatedTree)
+                let resolvedSelected = Self.nearestSurvivingNodeID(for: selectedPathBefore, in: updatedTree)
+                self.currentNodeID = resolvedCurrent
+                self.selectedNodeID = resolvedSelected
+                self.navigationHistory = [resolvedCurrent]
+                self.historyIndex = 0
+                self.recomputeInsights()
+            } catch {
+                self.recomputeInsights()
+            }
+        }
+    }
+
+    private static func nearestSurvivingNodeID(for path: String, in tree: ScanTree) -> NodeID {
+        var cursor = ScanTree.normalizePath(path)
+        let rootNorm = ScanTree.normalizePath(tree.rootPath)
+        while !cursor.isEmpty {
+            if let hit = tree.findNode(byPath: cursor) {
+                return hit
+            }
+            if cursor == rootNorm || cursor == "/" {
+                break
+            }
+            let parent = (cursor as NSString).deletingLastPathComponent
+            if parent == cursor { break }
+            cursor = parent
+        }
+        return tree.rootID
+    }
+
     func togglePause() {
         guard isScanning, let control = scanControl else { return }
         if control.isPaused {
@@ -734,9 +916,6 @@ final class AppState {
         self.pendingChangedPaths.removeAll()
         self.recomputeInsights()
         self.startWatchingChanges(at: tree.rootPath)
-        Task { [weak self] in
-            await self?.refreshTimelinePoints(for: tree.rootPath)
-        }
     }
 
     private func startWatchingChanges(at rootPath: String) {
@@ -830,6 +1009,21 @@ final class AppState {
     func selectNode(_ nodeID: NodeID) {
         selectedNodeID = nodeID
         syncQuickLookIfVisible()
+    }
+
+    func openInPage(_ selection: SidebarSelection) {
+        if !sidebarSelection.isInPageUtility {
+            previousNonUtilitySelection = sidebarSelection
+        }
+        sidebarSelection = selection
+    }
+
+    func navigateBackFromInPageSection() {
+        if !previousNonUtilitySelection.isInPageUtility {
+            sidebarSelection = previousNonUtilitySelection
+        } else {
+            sidebarSelection = scanTree != nil ? .volume(selectedVolumePath) : .home
+        }
     }
 
     func jumpToNodeInExplorer(_ nodeID: NodeID) {
@@ -979,7 +1173,7 @@ final class AppState {
         let name = nodeID == tree.rootID ? path : tree.name(of: nodeID)
 
         if path.lowercased().hasSuffix(".app") {
-            appUninstallTargetPath = path
+            openInPage(.appUninstall(path))
             return
         }
 
@@ -1127,68 +1321,6 @@ final class AppState {
         }
     }
 
-    // MARK: - Snapshots & Timeline
-
-    func refreshSavedScans() async {
-        await shared.refreshSavedScans()
-        let rootForTimeline = scanTree?.rootPath ?? selectedVolumePath
-        await refreshTimelinePoints(for: rootForTimeline)
-    }
-
-    func refreshTimelinePoints(for rootPath: String, days: Int = 30) async {
-        do {
-            let points = try await snapshotStore.timelinePoints(forRootPath: rootPath, days: days)
-            self.timelinePoints = points
-        } catch {
-            self.timelinePoints = []
-        }
-    }
-
-    func saveCurrentSnapshot(title: String? = nil) {
-        guard let tree = scanTree else { return }
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let meta = try await snapshotStore.save(tree: tree, title: title)
-                await refreshSavedScans()
-                showToast("Saved snapshot “\(meta.title)”")
-            } catch {
-                showToast("Failed to save snapshot: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    func loadSnapshot(id: UUID) {
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let loaded = try await snapshotStore.loadTree(id: id)
-                self.isScanning = false
-                self.isPaused = false
-                self.finishScan(with: loaded)
-                self.sidebarSelection = .volume(self.selectedVolumePath)
-                self.showToast(
-                    "Loaded snapshot from \(loaded.scannedAt.formatted(date: .abbreviated, time: .shortened))"
-                )
-            } catch {
-                self.showToast("Failed to load snapshot: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    func deleteSnapshot(id: UUID) {
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await snapshotStore.deleteSnapshot(id: id)
-                await refreshSavedScans()
-                showToast("Deleted snapshot")
-            } catch {
-                showToast("Failed to delete snapshot: \(error.localizedDescription)")
-            }
-        }
-    }
-
     // MARK: - Exports & Diagnostics
 
     func exportCurrentScanCSV() {
@@ -1301,7 +1433,6 @@ final class AppState {
             rulePackVersion: rulePack.version,
             ruleSuggestionsCount: ruleEvaluation?.suggestions.count ?? 0,
             actionLogEntriesCount: actionLog.count,
-            savedSnapshotsCount: savedScans.count,
             note: "All user file paths, filenames, and personal identifiers are omitted."
         )
 
@@ -1352,6 +1483,5 @@ private struct RedactedDiagnosticsReport: Codable, Sendable {
     let rulePackVersion: String
     let ruleSuggestionsCount: Int
     let actionLogEntriesCount: Int
-    let savedSnapshotsCount: Int
     let note: String
 }
