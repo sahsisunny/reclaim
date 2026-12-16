@@ -1,0 +1,348 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "About" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "About" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "परिचय" } }
+      }
+    },
+    "About Reclaim" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "About Reclaim" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "Reclaim के बारे में" } }
+      }
+    },
+    "Add All Safe Suggestions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add All Safe Suggestions" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सभी सुरक्षित सुझाव जोड़ें" } }
+      }
+    },
+    "Add Selected to Collector" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Selected to Collector" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "चयनित को कलेक्टर में जोड़ें" } }
+      }
+    },
+    "Add to Collector" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add to Collector" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "कलेक्टर में जोड़ें" } }
+      }
+    },
+    "Advanced" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Advanced" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "उन्नत" } }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "रूप-रंग" } }
+      }
+    },
+    "Breakdown by Contributor" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Breakdown by Contributor" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "योगदानकर्ता के अनुसार विवरण" } }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "साफ़ करें" } }
+      }
+    },
+    "Collector is empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Collector is empty — stage files from the Explorer, Smart Review, or Smart Categories." } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "कलेक्टर खाली है — एक्सप्लोरर, स्मार्ट रिव्यू या स्मार्ट श्रेणियों से फ़ाइलें जोड़ें।" } }
+      }
+    },
+    "Compare Scans" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare Scans" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्कैन की तुलना करें" } }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Continue" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "जारी रखें" } }
+      }
+    },
+    "Delete Permanently" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete Permanently" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्थायी रूप से हटाएं" } }
+      }
+    },
+    "Dry-Run Safety Preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dry-Run Safety Preview" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "ड्राई-रन सुरक्षा पूर्वावलोकन" } }
+      }
+    },
+    "Duplicates" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Duplicates" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "डुप्लिकेट फ़ाइलें" } }
+      }
+    },
+    "Exclusions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exclusions" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अपवर्जन" } }
+      }
+    },
+    "Explain Path" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Explain Path" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पथ समझाएं" } }
+      }
+    },
+    "Export" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "निर्यात करें" } }
+      }
+    },
+    "Full Disk Access" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Full Disk Access" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पूर्ण डिस्क पहुँच" } }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "General" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सामान्य" } }
+      }
+    },
+    "Get Started" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Get Started" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "शुरू करें" } }
+      }
+    },
+    "Insights & History" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insights & History" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंतर्दृष्टि और इतिहास" } }
+      }
+    },
+    "Inspector" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspector" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "निरीक्षक" } }
+      }
+    },
+    "Language" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Language" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "भाषा" } }
+      }
+    },
+    "Local APFS Time Machine Snapshots" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local APFS Time Machine Snapshots" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्थानीय APFS टाइम मशीन स्नैपशॉट" } }
+      }
+    },
+    "Monitoring" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monitoring" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "निगरानी" } }
+      }
+    },
+    "Move to Trash" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Move to Trash" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "ट्रैश में ले जाएं" } }
+      }
+    },
+    "New Window" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New Window" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "नई विंडो" } }
+      }
+    },
+    "Open in New Window" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in New Window" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "नई विंडो में खोलें" } }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Permissions" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अनुमतियाँ" } }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "गोपनीयता" } }
+      }
+    },
+    "Protected Areas" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Protected Areas" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सुरक्षित क्षेत्र" } }
+      }
+    },
+    "Purgeable Space" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purgeable Space" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "हटाने योग्य स्थान" } }
+      }
+    },
+    "Refresh Changes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Changes" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "बदलाव रीफ़्रेश करें" } }
+      }
+    },
+    "Rescan" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Rescan" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "पुनः स्कैन करें" } }
+      }
+    },
+    "Review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "समीक्षा" } }
+      }
+    },
+    "Review & Clean…" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review & Clean…" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "समीक्षा और सफ़ाई…" } }
+      }
+    },
+    "Rules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Rules" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "नियम" } }
+      }
+    },
+    "Safe" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safe" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सुरक्षित" } }
+      }
+    },
+    "Save Snapshot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save Snapshot" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्नैपशॉट सहेजें" } }
+      }
+    },
+    "Saved Scans & Timeline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved Scans & Timeline" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सहेजे गए स्कैन और टाइमलाइन" } }
+      }
+    },
+    "Scan Folder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan Folder" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "फ़ोल्डर स्कैन करें" } }
+      }
+    },
+    "Similar Photos" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Similar Photos" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "मिलती-जुलती फ़ोटो" } }
+      }
+    },
+    "Smart Categories" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Smart Categories" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्मार्ट श्रेणियाँ" } }
+      }
+    },
+    "Smart Review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Smart Review" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "स्मार्ट समीक्षा" } }
+      }
+    },
+    "Storage Units" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Storage Units" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "संग्रहण इकाइयाँ" } }
+      }
+    },
+    "System Data" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System Data" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सिस्टम डेटा" } }
+      }
+    },
+    "System Data Explained" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System Data Explained" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "सिस्टम डेटा का विवरण" } }
+      }
+    },
+    "Terms" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terms" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "शर्तें" } }
+      }
+    },
+    "Undo Last Trash" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Undo Last Trash" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अंतिम ट्रैश वापस लाएं" } }
+      }
+    },
+    "Updates" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Updates" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "अपडेट" } }
+      }
+    },
+    "Volumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volumes" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "वॉल्यूम" } }
+      }
+    },
+    "Welcome to Reclaim" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Welcome to Reclaim" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "Reclaim में आपका स्वागत है" } }
+      }
+    },
+    "What happens next?" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What happens next?" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "आगे क्या होता है?" } }
+      }
+    },
+    "What is this?" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What is this?" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यह क्या है?" } }
+      }
+    },
+    "What You Can Do" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What You Can Do" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "आप क्या कर सकते हैं" } }
+      }
+    },
+    "Why is this here?" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Why is this here?" } },
+        "hi" : { "stringUnit" : { "state" : "translated", "value" : "यह यहाँ क्यों है?" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
