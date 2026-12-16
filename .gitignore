@@ -1,0 +1,33 @@
+# Xcode / SwiftPM / macOS
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+dist/
+Reclaim.app/
+Sift.app/
+
+# Web / Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+.vercel/
+*.tsbuildinfo
+
+# Graphify local knowledge graph & cache
+graphify-out/
+
+# Environment & Keys
+.env
+.env.*
+!.env.example
+*.pem
+
+# macOS & Editor clutter
+.DS_Store
+*.log
+*.tmp

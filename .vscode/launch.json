@@ -1,0 +1,124 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug Sift",
+            "target": "Sift",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Sift"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release Sift",
+            "target": "Sift",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Sift"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug sift-bench",
+            "target": "sift-bench",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug sift-bench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release sift-bench",
+            "target": "sift-bench",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release sift-bench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug SiftHelper",
+            "target": "SiftHelper",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug SiftHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release SiftHelper",
+            "target": "SiftHelper",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release SiftHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug Reclaim",
+            "target": "Reclaim",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug Reclaim"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release Reclaim",
+            "target": "Reclaim",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release Reclaim"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug ReclaimHelper",
+            "target": "ReclaimHelper",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug ReclaimHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release ReclaimHelper",
+            "target": "ReclaimHelper",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release ReclaimHelper"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Debug reclaim-bench",
+            "target": "reclaim-bench",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug reclaim-bench"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:reclaim}",
+            "name": "Release reclaim-bench",
+            "target": "reclaim-bench",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release reclaim-bench"
+        }
+    ]
+}
