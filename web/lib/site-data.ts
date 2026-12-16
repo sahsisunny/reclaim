@@ -60,7 +60,7 @@ export const HOME_PILLARS: HomePillarItem[] = [
     iconName: "disc",
     points: [
       "Parallel getattrlistbulk APFS scanner",
-      "Synced Sunburst, Treemap & Outline List",
+      "Synced Sunburst, Treemap & % Bar List",
       "3-stage SHA-256 duplicates + dHash photos",
     ],
   },
@@ -92,7 +92,7 @@ export const HOME_PILLARS: HomePillarItem[] = [
     linkLabel: "Build & setup",
     iconName: "cpu",
     points: [
-      "Idle on launch until you click Scan",
+      "Home scan targets & idle on launch",
       "Configurable worker threads (2–4 default)",
       "Utility QoS & bounded live RAM updates",
     ],
@@ -119,7 +119,7 @@ export const CORE_CAPABILITIES: FeatureCardItem[] = [
     summary: "Synchronized selection, breadcrumbs, and back/forward history across all views.",
     highlights: [
       "Color Treemap tiles by File Type, Age, or Folder",
-      "AppKit NSOutlineView handles massive folder trees smoothly",
+      "Color-coded % of Parent background bars in AppKit List",
       "Quick Look (Spacebar), Reveal in Finder, Open in Terminal",
     ],
     iconName: "disc",
@@ -151,11 +151,11 @@ export const CORE_CAPABILITIES: FeatureCardItem[] = [
   {
     id: "monitoring",
     badge: "Incremental",
-    title: "FSEvents Rescan, History & Menu Bar",
-    summary: "Live directory delta updates, two-scan diff comparison, and Menu Bar monitor.",
+    title: "FSEvents Rescan, Exports & Menu Bar",
+    summary: "Live directory delta updates, CSV/JSON reports, and Menu Bar monitor.",
     highlights: [
       "FSEvents subtree rescan updates changes in milliseconds",
-      "7/30-day snapshots + 'what changed' diff inspector",
+      "Export scan trees to CSV, JSON, and redacted diagnostics",
       "Menu Bar capacity check + opt-in low-disk alerts",
     ],
     iconName: "cpu",
@@ -163,12 +163,12 @@ export const CORE_CAPABILITIES: FeatureCardItem[] = [
   {
     id: "macos-craft",
     badge: "Native macOS",
-    title: "Polite Resources, Accessibility & EN/HI",
-    summary: "Built in Swift 6, SwiftUI & AppKit with bounded CPU/RAM and full localization.",
+    title: "Polite Resources, Liquid Glass & Locale",
+    summary: "Built in Swift 6, SwiftUI & AppKit with macOS 26+ Liquid Glass and bounded CPU/RAM.",
     highlights: [
       "No auto-scan on launch; configurable threads & QoS",
-      "Multi-window & native macOS tab comparison",
-      "VoiceOver, Reduce Motion, High-Contrast & English/Hindi UI",
+      "5-tab Settings, multi-window support & native macOS tabs",
+      "VoiceOver, Reduce Motion, High-Contrast & macOS system EN/HI",
     ],
     iconName: "globe",
   },
@@ -357,7 +357,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Does it auto-scan on launch or use 100% CPU?",
     answer:
-      "No. Scans start only when you click Scan, cap worker threads (2–4 cores at Utility QoS), and let you tune CPU/RAM limits in Settings → General.",
+      "No. Scans wait for you to pick a target on Home, cap worker threads (2–4 cores at Utility QoS), and let you tune CPU/RAM limits in Settings → Scanning.",
   },
   {
     question: "How does System Data avoid double-counting?",

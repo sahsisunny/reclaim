@@ -92,7 +92,7 @@ export function softwareApplicationJsonLd() {
     },
     featureList: [
       "Parallel getattrlistbulk macOS storage scanner with CPU and RAM resource controls",
-      "Synchronized Sunburst, Squarified Treemap, and Virtualized Outline List views",
+      "Synchronized Sunburst, Squarified Treemap, and Virtualized Outline List with % of parent color bars",
       "Explainable Smart Review with Safe, Review, and Advanced risk ratings",
       "Dry-Run Collector and Trash-First Undo restoration receipts",
       "Plain-language macOS System Data explainer and APFS firmlink/clone accuracy",

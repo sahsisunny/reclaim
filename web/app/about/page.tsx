@@ -87,7 +87,7 @@ const MODULES = [
   },
   {
     name: "Snapshots & ReclaimPlatformMacOS",
-    detail: "Scan history diffs, getattrlistbulk traversal, SF_DATALESS checks, and tmutil snapshot inspection.",
+    detail: "CSV/JSON scan export, getattrlistbulk traversal, SF_DATALESS checks, and tmutil snapshot inspection.",
   },
 ] as const;
 

@@ -1212,15 +1212,24 @@ export function InteractiveWorkbench() {
                       {sortedListItems.map((item) => {
                         const isSelected = inspectedItem.id === item.id;
                         const isStaged = stagedIds.includes(item.id);
-                        const pct = ((item.allocatedSizeGb / TOTAL_SCANNED_GB) * 100).toFixed(1);
+                        const pctNum = (item.allocatedSizeGb / TOTAL_SCANNED_GB) * 100;
+                        const pct = pctNum.toFixed(1);
+                        const barWidth = `${Math.min(100, Math.max(1, pctNum)).toFixed(1)}%`;
                         return (
                           <tr
                             key={item.id}
                             onClick={() => setSelectedId(item.id)}
+                            style={
+                              isSelected
+                                ? undefined
+                                : {
+                                    backgroundImage: `linear-gradient(90deg, ${item.color}24 0%, ${item.color}24 ${barWidth}, transparent ${barWidth})`,
+                                  }
+                            }
                             className={`cursor-pointer transition-colors ${
                               isSelected
                                 ? "bg-sky-50/70 dark:bg-sky-950/30"
-                                : "hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                                : "hover:bg-zinc-50/60 dark:hover:bg-zinc-900/40"
                             }`}
                           >
                             <td className="px-3 py-2.5">

@@ -23,7 +23,7 @@ import { CORE_CAPABILITIES, type FeatureCardItem } from "@/lib/site-data";
 export const metadata: Metadata = buildPageMetadata({
   title: "Features — APFS Scanner, Sunburst, Smart Review & FSEvents",
   description:
-    "Parallel getattrlistbulk macOS scanner, synchronized Sunburst/Treemap/List views, FSEvents incremental rescans, CPU/RAM controls, SHA-256 duplicates, and English/Hindi UI.",
+    "Parallel getattrlistbulk macOS scanner, synchronized Sunburst/Treemap/List views with percentage level bars, FSEvents incremental rescans, CPU/RAM controls, SHA-256 duplicates, and system EN/HI.",
   path: "/features",
   keywords: [
     "getattrlistbulk macOS scanner",
@@ -56,11 +56,11 @@ const WORKBENCH_DETAILS = [
     ],
   },
   {
-    label: "Snapshots & Diff Comparison",
+    label: "Live FSEvents & Exports",
     points: [
-      "Local scan history with 7-day and 30-day trend tracking",
-      "Side-by-side two-scan diff shows added, removed, and grown folders",
-      "Includes ReclaimWidget timeline provider target (Xcode signing for .appex)",
+      "Incremental FSEvents subtree rescanning updates changed paths without full rescans",
+      "Export active scan trees to RFC 4180 CSV, structured JSON, and redacted diagnostics",
+      "Includes ReclaimWidget target (Xcode signing for .appex)",
     ],
   },
   {
@@ -74,9 +74,9 @@ const WORKBENCH_DETAILS = [
   {
     label: "Inspector & Native Craft",
     points: [
+      "Home target picker & color-coded % level bars in List view",
       "Spacebar Quick Look, Reveal in Finder, and Open in Terminal",
-      "Multi-window & native macOS tab drive comparison",
-      "VoiceOver, Reduce Motion, High-Contrast & English/Hindi UI",
+      "macOS 26+ Liquid Glass controls & macOS system locale (EN/HI)",
     ],
   },
 ] as const;
