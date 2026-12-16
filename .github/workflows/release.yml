@@ -54,7 +54,7 @@ jobs:
         env:
           APPLE_CODESIGN_IDENTITY: "-"
         run: |
-          chmod +x scripts/build-app.sh
+          chmod +x scripts/*.sh
           ./scripts/build-app.sh release --universal --package --version="${{ steps.meta.outputs.version }}"
 
       - name: Generate Sparkle-compatible appcast.xml

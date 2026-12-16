@@ -104,12 +104,8 @@ echo "Built app bundle at: $APP_DIR (v$BUNDLE_VERSION)"
 
 if [ "$PACKAGE" -eq 1 ]; then
     DIST_DIR="$ROOT_DIR/dist"
-    DMG_STAGE="$ROOT_DIR/build/dmg-stage"
-    rm -rf "$DIST_DIR" "$DMG_STAGE"
-    mkdir -p "$DIST_DIR" "$DMG_STAGE"
-
-    cp -R "$APP_DIR" "$DMG_STAGE/Reclaim.app"
-    ln -s /Applications "$DMG_STAGE/Applications"
+    rm -rf "$DIST_DIR"
+    mkdir -p "$DIST_DIR"
 
     ZIP_NAME="Reclaim-macOS-Universal.zip"
     DMG_NAME="Reclaim-macOS-Universal.dmg"
@@ -127,9 +123,8 @@ if [ "$PACKAGE" -eq 1 ]; then
     echo "Creating $CLI_ZIP_NAME..."
     ditto -c -k "$BIN_DIR/reclaim-bench" "$DIST_DIR/$CLI_ZIP_NAME"
 
-    echo "Creating $DMG_NAME..."
-    hdiutil create -volname "Reclaim" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DIST_DIR/$DMG_NAME" >/dev/null
-    rm -rf "$DMG_STAGE"
+    echo "Creating styled $DMG_NAME..."
+    "$ROOT_DIR/scripts/package-dmg.sh" "$APP_DIR" "$DIST_DIR/$DMG_NAME"
 
     (
         cd "$DIST_DIR"
