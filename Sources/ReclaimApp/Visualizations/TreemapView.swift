@@ -182,7 +182,7 @@ struct TreemapView: View {
             let isLeafInLayout = rect.depth == 2 || !(tree.node(id: rect.id)?.isDirectory ?? false) || (tree.node(id: rect.id)?.firstChild == invalidNodeID)
             if isLeafInLayout && drawW >= 54 && drawH >= 24 {
                 let titleText = Text(rect.label)
-                    .font(.system(size: drawW > 120 ? 11 : 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
 
                 let textRect = cgRect.insetBy(dx: 5, dy: 4)
@@ -192,9 +192,9 @@ struct TreemapView: View {
 
                     if drawH >= 40 && drawW >= 72 {
                         let sizeText = Text(appState.formatBytes(rect.allocatedSize))
-                            .font(.system(size: 9.5, weight: .regular).monospacedDigit())
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(.white.opacity(0.88))
-                        layer.draw(sizeText, at: CGPoint(x: textRect.minX, y: textRect.minY + 14), anchor: .topLeading)
+                        layer.draw(sizeText, at: CGPoint(x: textRect.minX, y: textRect.minY + 15), anchor: .topLeading)
                     }
                 }
             }
@@ -244,22 +244,21 @@ struct TreemapView: View {
         let pct = parentSize > 0 ? (Double(rect.allocatedSize) / Double(parentSize)) * 100.0 : 0
         return VStack(alignment: .leading, spacing: 3) {
             Text(rect.label)
-                .font(.caption.weight(.semibold))
+                .font(ReclaimTypography.bodyStrong)
                 .lineLimit(1)
             Text("\(appState.formatBytes(rect.allocatedSize)) • \(String(format: "%.1f%%", pct)) • \(rect.kind.displayName)")
-                .font(.caption2.monospacedDigit())
+                .font(ReclaimTypography.secondary.monospacedDigit())
                 .foregroundStyle(.secondary)
             if tree.node(id: rect.id)?.isDirectory == true {
                 Text("Double-click to drill in")
-                    .font(.caption2)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 1))
-        .shadow(radius: 4, y: 2)
+        .reclaimGlassSurface(cornerRadius: 10)
+        .shadow(radius: 6, y: 3)
     }
 
     @ViewBuilder
@@ -289,7 +288,7 @@ struct TreemapView: View {
         Divider()
         if path.lowercased().hasSuffix(".app") {
             Button("Uninstall & Check Leftovers…") {
-                appState.appUninstallTargetPath = path
+                appState.openInPage(.appUninstall(path))
             }
         } else {
             Button("Add to Collector") {

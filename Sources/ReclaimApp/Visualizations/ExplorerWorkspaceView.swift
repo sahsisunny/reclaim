@@ -70,16 +70,16 @@ struct ExplorerWorkspaceView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(appState.isPaused ? "Scan Paused" : "Scanning Disk…")
-                        .font(.subheadline.weight(.semibold))
+                        .font(ReclaimTypography.sectionTitle)
                     if let progress {
                         Text("\(progress.scannedFiles.formatted()) files • \(progress.scannedDirectories.formatted()) folders • \(appState.formatBytes(progress.totalAllocatedBytes))")
-                            .font(.caption.monospacedDigit())
+                            .font(ReclaimTypography.secondary.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
                 }
                 if let path = progress?.currentPath {
                     Text(path)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(ReclaimTypography.secondaryMono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -110,7 +110,7 @@ struct ExplorerWorkspaceView: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)
             Text(error)
-                .font(.callout)
+                .font(ReclaimTypography.body)
             Spacer()
             Button("Retry") {
                 appState.rescanCurrentRoot()
@@ -128,10 +128,10 @@ struct ExplorerWorkspaceView: View {
             ProgressView()
                 .controlSize(.large)
             Text("Building Disk Map…")
-                .font(.title3.weight(.semibold))
+                .font(ReclaimTypography.displayTitle)
             if let progress = appState.scanProgress {
                 Text("\(progress.scannedFiles.formatted()) files • \(appState.formatBytes(progress.totalAllocatedBytes))")
-                    .font(.callout.monospacedDigit())
+                    .font(ReclaimTypography.bodyNumeric)
                     .foregroundStyle(.secondary)
             }
         }
@@ -142,12 +142,13 @@ struct ExplorerWorkspaceView: View {
 
     private func navigationAndToolbarBar(tree: ScanTree) -> some View {
         @Bindable var bindableState = appState
-        return HStack(spacing: 10) {
+        return HStack(alignment: .center, spacing: 10) {
             HStack(spacing: 4) {
                 Button {
                     appState.navigateBack()
                 } label: {
                     Image(systemName: "chevron.left")
+                        .frame(width: 12, height: 14)
                 }
                 .buttonStyle(.reclaimSecondary)
                 .controlSize(.small)
@@ -158,6 +159,7 @@ struct ExplorerWorkspaceView: View {
                     appState.navigateForward()
                 } label: {
                     Image(systemName: "chevron.right")
+                        .frame(width: 12, height: 14)
                 }
                 .buttonStyle(.reclaimSecondary)
                 .controlSize(.small)
@@ -168,6 +170,7 @@ struct ExplorerWorkspaceView: View {
                     appState.navigateUp()
                 } label: {
                     Image(systemName: "chevron.up")
+                        .frame(width: 12, height: 14)
                 }
                 .buttonStyle(.reclaimSecondary)
                 .controlSize(.small)
@@ -181,86 +184,70 @@ struct ExplorerWorkspaceView: View {
                     ForEach(Array(appState.breadcrumbs.enumerated()), id: \.element.id) { index, crumb in
                         if index > 0 {
                             Image(systemName: "chevron.right")
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(.tertiary)
                         }
                         Button {
                             appState.drillInto(crumb.id)
                         } label: {
                             Text(crumb.name)
-                                .font(.callout.weight(crumb.id == appState.currentNodeID ? .semibold : .regular))
+                                .font(ReclaimTypography.body.weight(crumb.id == appState.currentNodeID ? .semibold : .regular))
                                 .foregroundStyle(crumb.id == appState.currentNodeID ? .primary : .secondary)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(
-                                    crumb.id == appState.currentNodeID ? Color.accentColor.opacity(0.12) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 5)
-                                )
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .reclaimIf(crumb.id == appState.currentNodeID) { view in
+                                    view.reclaimGlassCapsule(tint: .accentColor.opacity(0.45), interactive: true)
+                                }
                         }
                         .buttonStyle(.plain)
                     }
                 }
+                .frame(minHeight: 28)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // Search box
-            HStack(spacing: 5) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-                TextField("Filter or search…", text: $bindableState.searchText)
-                    .textFieldStyle(.plain)
-                    .font(.callout)
-                    .focused($isSearchFocused)
-                if !appState.searchText.isEmpty {
-                    Button {
-                        appState.searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    }
-                    .buttonStyle(.plain)
+            HStack(alignment: .center, spacing: 8) {
+                ReclaimSearchField(
+                    placeholder: "Filter or search…",
+                    text: $bindableState.searchText,
+                    width: 196,
+                    focusBinding: $isSearchFocused
+                )
+
+                Button {
+                    showFilterBar.toggle()
+                } label: {
+                    Label("Filters", systemImage: appState.isSearchOrDeepFilterActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .frame(width: 190)
-            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 7))
+                .buttonStyle(.reclaimSecondary)
+                .controlSize(.small)
+                .help("Toggle Size, Type & Age Filters")
 
-            Button {
-                showFilterBar.toggle()
-            } label: {
-                Image(systemName: appState.isSearchOrDeepFilterActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-            }
-            .buttonStyle(.reclaimSecondary)
-            .controlSize(.small)
-            .help("Toggle Filter Bar")
+                if appState.viewMode == .treemap {
+                    Picker("Color", selection: $bindableState.treemapColorMode) {
+                        ForEach(TreemapColorMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(width: 108)
+                    .controlSize(.small)
+                }
 
-            if appState.viewMode == .treemap {
-                Picker("Color", selection: $bindableState.treemapColorMode) {
-                    ForEach(TreemapColorMode.allCases) { mode in
+                Picker("View", selection: $bindableState.viewMode) {
+                    ForEach(ViewMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)
                     }
                 }
-                .pickerStyle(.menu)
-                .frame(width: 112)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 210)
                 .controlSize(.small)
             }
-
-            Picker("View", selection: $bindableState.viewMode) {
-                ForEach(ViewMode.allCases) { mode in
-                    Label(mode.displayName, systemImage: mode.systemImage)
-                        .tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 150)
-            .controlSize(.small)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .frame(minHeight: 46)
         .background(.bar)
     }
 
@@ -278,7 +265,7 @@ struct ExplorerWorkspaceView: View {
                 Button("≥ 1 GB") { appState.filter.minSize = 1_000_000_000 }
             } label: {
                 Label(minSizeLabel, systemImage: "scalemass")
-                    .font(.caption)
+                    .font(ReclaimTypography.secondary)
             }
             .menuStyle(.borderlessButton)
 
@@ -299,7 +286,7 @@ struct ExplorerWorkspaceView: View {
                 }
             } label: {
                 Label(kindFilterLabel, systemImage: "tag")
-                    .font(.caption)
+                    .font(ReclaimTypography.secondary)
             }
             .menuStyle(.borderlessButton)
 
@@ -312,13 +299,13 @@ struct ExplorerWorkspaceView: View {
                 Button("Modified > 1 year ago") { appState.filter.olderThanDays = 365 }
             } label: {
                 Label(ageFilterLabel, systemImage: "calendar")
-                    .font(.caption)
+                    .font(ReclaimTypography.secondary)
             }
             .menuStyle(.borderlessButton)
 
             Toggle("Hidden Files", isOn: $bindableState.filter.includeHidden)
                 .toggleStyle(.checkbox)
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
 
             Spacer()
 
@@ -339,20 +326,20 @@ struct ExplorerWorkspaceView: View {
     private func unreadableNoticeStrip(count: Int) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "eye.slash")
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.orange)
             Text("\(count) protected or unreadable area\(count == 1 ? "" : "s") skipped during scan.")
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.secondary)
             Button("Inspect Gaps…") {
-                appState.showUnreadableAreasSheet = true
+                appState.openInPage(.unreadableAreas)
             }
             .buttonStyle(.reclaimLink(tint: .orange))
             .controlSize(.small)
             Spacer()
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 5)
+        .padding(.vertical, 6)
         .background(.orange.opacity(0.08))
     }
 
@@ -360,10 +347,10 @@ struct ExplorerWorkspaceView: View {
         let count = appState.pendingChangedPathsCount
         return HStack(spacing: 10) {
             Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.blue)
             Text("\(count) filesystem change\(count == 1 ? "" : "s") detected")
-                .font(.caption.weight(.medium))
+                .font(ReclaimTypography.secondary.weight(.medium))
                 .foregroundStyle(.secondary)
             Spacer()
             Button {
@@ -394,7 +381,7 @@ struct ExplorerWorkspaceView: View {
             VStack(spacing: 0) {
                 HStack {
                     Text("Search matches under current folder (\(appState.displayedChildren.count))")
-                        .font(.caption)
+                        .font(ReclaimTypography.secondary)
                         .foregroundStyle(.secondary)
                     Spacer()
                 }

@@ -9,62 +9,104 @@ import SwiftUI
 
 struct CollectorTrayBar: View {
     @Environment(AppState.self) private var appState
+    @Environment(SharedReclaimServices.self) private var shared
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: "basket.fill")
-                .font(.title3)
-                .foregroundStyle(appState.collectorItems.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+            if appState.isPerformingCleanup {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: "basket.fill")
+                    .font(.title3)
+                    .foregroundStyle(appState.collectorItems.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+            }
 
-            if appState.collectorItems.isEmpty {
+            if appState.isPerformingCleanup {
+                Text(appState.cleanupProgressLabel ?? "Processing cleanup…")
+                    .font(ReclaimTypography.bodyMedium)
+                    .foregroundStyle(.primary)
+            } else if appState.collectorItems.isEmpty {
                 Text(appState.l("Collector is empty"))
-                    .font(.callout)
+                    .font(ReclaimTypography.body)
                     .foregroundStyle(.secondary)
             } else {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("\(appState.collectorItems.count) item\(appState.collectorItems.count == 1 ? "" : "s") staged • \(appState.formatBytes(appState.collectorTotalBytes))")
-                        .font(.callout.weight(.semibold).monospacedDigit())
+                        .font(ReclaimTypography.bodyStrong.monospacedDigit())
                     riskSummaryLine
                 }
             }
 
             Spacer()
 
-            if let undoCandidate = appState.lastCleanupResult, undoCandidate.canUndo, appState.lastUndoResult == nil {
-                Button(appState.l("Undo Last Trash")) {
-                    Task {
-                        let undoRes = await appState.collectorManager.undo(result: undoCandidate, trashProvider: appState.trashProvider)
-                        appState.lastUndoResult = undoRes
-                        await appState.syncCollectorState()
-                        appState.showToast("Restored \(undoRes.restoredCount) item\(undoRes.restoredCount == 1 ? "" : "s") from Trash")
+            ReclaimGlassContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    if let undoCandidate = appState.lastCleanupResult, undoCandidate.canUndo, appState.lastUndoResult == nil {
+                        Button(appState.l("Undo Last Trash")) {
+                            Task {
+                                shared.isPerformingCleanup = true
+                                shared.cleanupProgressLabel = "Restoring trashed items…"
+                                defer {
+                                    shared.isPerformingCleanup = false
+                                    shared.cleanupProgressLabel = nil
+                                }
+                                let undoRes = await appState.collectorManager.undo(result: undoCandidate, trashProvider: appState.trashProvider)
+                                appState.lastUndoResult = undoRes
+                                let restoredPaths = Set(
+                                    undoCandidate.outcomes
+                                        .filter { $0.succeeded && $0.trashReceipt != nil }
+                                        .map(\.path)
+                                )
+                                await shared.notifyWorkspaceMutated(changedPaths: restoredPaths)
+                                appState.showToast("Restored \(undoRes.restoredCount) item\(undoRes.restoredCount == 1 ? "" : "s") from Trash")
+                            }
+                        }
+                        .buttonStyle(.reclaimSecondary)
+                        .controlSize(.small)
+                        .disabled(appState.isPerformingCleanup)
                     }
-                }
-                .buttonStyle(.reclaimSecondary)
-                .controlSize(.small)
-            }
 
-            if !appState.collectorItems.isEmpty {
-                Button(appState.l("Clear")) {
-                    appState.clearCollector()
-                }
-                .buttonStyle(.reclaimSecondary)
-                .controlSize(.small)
-            }
+                    if !appState.collectorItems.isEmpty {
+                        Button(appState.l("Clear")) {
+                            appState.clearCollector()
+                        }
+                        .buttonStyle(.reclaimSecondary)
+                        .controlSize(.small)
+                        .disabled(appState.isPerformingCleanup)
+                    }
 
-            Button {
-                appState.showReviewAndClean = true
-            } label: {
-                Label(appState.l("Review & Clean…"), systemImage: "checkmark.shield")
+                    Button {
+                        if appState.sidebarSelection == .reviewAndClean {
+                            appState.navigateBackFromInPageSection()
+                        } else {
+                            appState.openInPage(.reviewAndClean)
+                        }
+                    } label: {
+                        if appState.isPerformingCleanup {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                Text("Working…")
+                            }
+                        } else if appState.collectorItems.isEmpty {
+                            Label(appState.l("Review & Clean…"), systemImage: "checkmark.shield")
+                        } else {
+                            Label("\(appState.l("Review & Clean")) (\(appState.collectorItems.count))", systemImage: "checkmark.shield")
+                        }
+                    }
+                    .buttonStyle(.reclaimPrimary)
+                    .disabled(appState.collectorItems.isEmpty && appState.lastCleanupResult == nil && !appState.isPerformingCleanup)
+                }
             }
-            .buttonStyle(.reclaimPrimary)
-            .disabled(appState.collectorItems.isEmpty && appState.lastCleanupResult == nil)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Divider()
-        }
+        .reclaimGlassSurface(
+            cornerRadius: 16,
+            tint: appState.collectorItems.isEmpty ? nil : Color.accentColor.opacity(0.10)
+        )
+        .shadow(color: Color.black.opacity(0.10), radius: 10, y: 4)
     }
 
     private var riskSummaryLine: some View {
@@ -78,7 +120,7 @@ struct CollectorTrayBar: View {
         if advCount > 0 { parts.append("🔴 \(advCount) \(appState.l("Advanced"))") }
 
         return Text(parts.joined(separator: "  •  "))
-            .font(.caption)
+            .font(ReclaimTypography.secondary)
             .foregroundStyle(.secondary)
     }
 }
@@ -88,7 +130,6 @@ struct CollectorTrayBar: View {
 struct ReviewAndCleanSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(SharedReclaimServices.self) private var shared
-    @Environment(\.dismiss) private var dismiss
 
     @State private var selectedAction: CleanupActionType = .moveToTrash
     @State private var destinationDirectory: String = ""
@@ -118,7 +159,7 @@ struct ReviewAndCleanSheet: View {
             Divider()
             sheetFooter
         }
-        .frame(width: 780, height: 620)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             if appState.collectorItems.isEmpty, let last = appState.lastCleanupResult {
                 executionResult = last
@@ -139,7 +180,11 @@ struct ReviewAndCleanSheet: View {
                 refreshDryRun()
             }
         }
-        .onChange(of: appState.collectorItems) { _, _ in
+        .onChange(of: appState.collectorItems) { _, items in
+            if !items.isEmpty, executionResult != nil {
+                executionResult = nil
+                undoResult = nil
+            }
             if executionResult == nil && showDryRunPreview {
                 refreshDryRun()
             }
@@ -147,42 +192,37 @@ struct ReviewAndCleanSheet: View {
     }
 
     private var sheetHeader: some View {
-        HStack(spacing: 12) {
-            Image(systemName: executionResult == nil ? "basket.fill" : "checkmark.circle.fill")
-                .font(.title2)
-                .foregroundStyle(executionResult == nil ? Color.accentColor : Color.green)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(executionResult == nil ? "Review & Clean" : "Cleanup Complete")
-                    .font(.title3.bold())
+        ReclaimControlBar {
+            HStack(spacing: 12) {
+                Image(systemName: executionResult == nil ? "basket.fill" : "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(executionResult == nil ? Color.accentColor : Color.green)
                 if executionResult == nil {
-                    Text("\(appState.collectorItems.count) item\(appState.collectorItems.count == 1 ? "" : "s") • \(appState.formatBytes(appState.collectorTotalBytes)) total")
-                        .font(.caption)
+                    Text("\(appState.collectorItems.count) item\(appState.collectorItems.count == 1 ? "" : "s") staged • \(appState.formatBytes(appState.collectorTotalBytes)) total")
+                        .font(ReclaimTypography.body)
                         .foregroundStyle(.secondary)
                 } else if let res = executionResult {
                     Text("Executed at \(res.executedAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption)
+                        .font(ReclaimTypography.body)
                         .foregroundStyle(.secondary)
                 }
+                Spacer()
             }
-            Spacer()
-            Button("Close") { dismiss() }
-                .buttonStyle(.reclaimSecondary)
-                .controlSize(.small)
-                .keyboardShortcut(.cancelAction)
         }
-        .padding(18)
     }
 
     // MARK: - Staging & Dry-Run Preview
 
     private var stagingAndDryRunView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                // Action Picker
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Cleanup Action")
-                        .font(.headline)
-
+        ReclaimPageScrollView {
+            // Action Picker
+            ReclaimSectionCard(
+                icon: "wand.and.stars",
+                tint: .accentColor,
+                title: "Cleanup Action",
+                subtitle: "Choose how Reclaim should handle staged files."
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
                     Picker("Action", selection: $selectedAction) {
                         ForEach(CleanupActionType.allCases, id: \.self) { action in
                             Label(action.displayName, systemImage: action.systemImage).tag(action)
@@ -193,10 +233,10 @@ struct ReviewAndCleanSheet: View {
                     if selectedAction == .moveToFolder || selectedAction == .compressArchive {
                         HStack {
                             Text("Destination:")
-                                .font(.callout)
+                                .font(ReclaimTypography.body)
                                 .foregroundStyle(.secondary)
                             Text(destinationDirectory.isEmpty ? "No folder chosen" : destinationDirectory)
-                                .font(.system(.callout, design: .monospaced))
+                                .font(ReclaimTypography.bodyMono)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                             Spacer()
@@ -206,50 +246,53 @@ struct ReviewAndCleanSheet: View {
                             .buttonStyle(.reclaimSecondary)
                             .controlSize(.small)
                         }
-                        .padding(10)
-                        .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: 8))
+                        .reclaimRowSurface()
                     }
 
                     if selectedAction == .deletePermanently {
                         VStack(alignment: .leading, spacing: 6) {
                             Label("Permanent deletion bypasses Trash and cannot be undone by Reclaim.", systemImage: "exclamationmark.triangle.fill")
-                                .font(.callout.weight(.semibold))
+                                .font(ReclaimTypography.bodyStrong)
                                 .foregroundStyle(.red)
                             Toggle("I understand these files will be permanently deleted and cannot be restored from Trash.", isOn: $confirmPermanentDelete)
                                 .toggleStyle(.checkbox)
-                                .font(.callout)
+                                .font(ReclaimTypography.body)
                         }
                         .padding(12)
-                        .background(.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                        .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.red.opacity(0.25), lineWidth: 1))
                     }
                 }
-                .padding(14)
-                .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+            }
 
-                // Dry-Run Preview Section
+            // Dry-Run Preview Section
+            ReclaimSectionCard(
+                icon: "checkmark.shield.fill",
+                tint: .green,
+                title: appState.l("Dry-Run Safety Preview"),
+                subtitle: "Inspect Safety Guard checks, open file handles, and Time Machine status before acting."
+            ) {
+                Button("Run Dry-Run Check") {
+                    showDryRunPreview = true
+                    refreshDryRun()
+                }
+                .buttonStyle(.reclaimSecondary)
+                .controlSize(.small)
+                .disabled(isComputingDryRun || appState.collectorItems.isEmpty)
+            } content: {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Toggle(appState.l("Dry-Run Safety Preview"), isOn: $showDryRunPreview)
-                            .font(.headline)
-                            .onChange(of: showDryRunPreview) { _, on in
-                                if on { refreshDryRun() }
-                            }
-                        Spacer()
-                        Button("Run Dry-Run Check") {
-                            showDryRunPreview = true
-                            refreshDryRun()
+                    Toggle("Auto-evaluate dry-run checks", isOn: $showDryRunPreview)
+                        .font(ReclaimTypography.body)
+                        .onChange(of: showDryRunPreview) { _, on in
+                            if on { refreshDryRun() }
                         }
-                        .buttonStyle(.reclaimSecondary)
-                        .controlSize(.small)
-                        .disabled(isComputingDryRun || appState.collectorItems.isEmpty)
-                    }
 
                     if showDryRunPreview {
                         if isComputingDryRun {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
                                 Text("Evaluating Safety Guard, open file handles, and Time Machine status…")
-                                    .font(.caption)
+                                    .font(ReclaimTypography.secondary)
                                     .foregroundStyle(.secondary)
                             }
                         } else if let plan = dryRunPlan {
@@ -257,44 +300,39 @@ struct ReviewAndCleanSheet: View {
                         }
                     }
                 }
-                .padding(14)
-                .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+            }
 
-                // Grouped Staged Items
-                ForEach(RiskLevel.allCases, id: \.self) { level in
-                    let group = appState.collectorItems.filter { $0.riskLevel == level }
-                    if !group.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Label("\(level.displayName) (\(group.count))", systemImage: level.systemImage)
-                                    .font(.headline)
-                                    .foregroundStyle(ReclaimPalette.riskColor(level, mode: appState.colorPalette))
-                                Spacer()
-                                let groupBytes = group.reduce(UInt64(0)) { $0 &+ $1.allocatedSize }
-                                Text(appState.formatBytes(groupBytes))
-                                    .font(.callout.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-
+            // Grouped Staged Items
+            ForEach(RiskLevel.allCases, id: \.self) { level in
+                let group = appState.collectorItems.filter { $0.riskLevel == level }
+                if !group.isEmpty {
+                    let groupBytes = group.reduce(UInt64(0)) { $0 &+ $1.allocatedSize }
+                    ReclaimSectionCard(
+                        icon: level.systemImage,
+                        tint: ReclaimPalette.riskColor(level, mode: appState.colorPalette),
+                        title: "\(level.displayName) (\(group.count))",
+                        subtitle: "Total staged in tier: \(appState.formatBytes(groupBytes))"
+                    ) {
+                        LazyVStack(spacing: 8) {
                             ForEach(group) { item in
                                 HStack(spacing: 10) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.name)
-                                            .font(.callout.weight(.medium))
+                                            .font(ReclaimTypography.bodyMedium)
                                         Text(item.path)
-                                            .font(.system(.caption2, design: .monospaced))
+                                            .font(ReclaimTypography.secondaryMono)
                                             .foregroundStyle(.secondary)
                                             .lineLimit(1)
                                             .truncationMode(.middle)
                                         if !item.reason.isEmpty {
                                             Text(item.reason)
-                                                .font(.caption2)
+                                                .font(ReclaimTypography.secondary)
                                                 .foregroundStyle(.secondary)
                                         }
                                     }
                                     Spacer()
                                     Text(appState.formatBytes(item.allocatedSize))
-                                        .font(.callout.monospacedDigit())
+                                        .font(ReclaimTypography.bodyNumeric)
                                         .foregroundStyle(.secondary)
                                     Button {
                                         appState.removeFromCollector(id: item.id)
@@ -306,15 +344,12 @@ struct ReviewAndCleanSheet: View {
                                     .controlSize(.small)
                                     .help("Remove from Collector")
                                 }
-                                .padding(10)
-                                .background(.background, in: RoundedRectangle(cornerRadius: 8))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 1))
+                                .reclaimRowSurface()
                             }
                         }
                     }
                 }
             }
-            .padding(18)
         }
     }
 
@@ -323,18 +358,18 @@ struct ReviewAndCleanSheet: View {
             HStack(spacing: 16) {
                 Label("Ready: \(appState.formatBytes(plan.allowedBytes))", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                    .font(.callout.weight(.semibold))
+                    .font(ReclaimTypography.bodyStrong)
 
                 if !plan.warningItems.isEmpty {
                     Label("\(plan.warningItems.count) Warning\(plan.warningItems.count == 1 ? "" : "s") (\(appState.formatBytes(plan.warningBytes)))", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                        .font(.callout.weight(.semibold))
+                        .font(ReclaimTypography.bodyStrong)
                 }
 
                 if !plan.blockedItems.isEmpty {
                     Label("\(plan.blockedItems.count) Blocked (\(appState.formatBytes(plan.blockedBytes)))", systemImage: "hand.raised.fill")
                         .foregroundStyle(.red)
-                        .font(.callout.weight(.semibold))
+                        .font(ReclaimTypography.bodyStrong)
                 }
             }
 
@@ -343,7 +378,7 @@ struct ReviewAndCleanSheet: View {
                     Image(systemName: "clock.badge.exclamationmark")
                         .foregroundStyle(.orange)
                     Text("No recent Time Machine backup detected (last 14 days). Consider using “Move to Trash” instead of permanent deletion.")
-                        .font(.caption)
+                        .font(ReclaimTypography.secondary)
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -353,11 +388,11 @@ struct ReviewAndCleanSheet: View {
             if !plan.blockedItems.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Blocked by Safety Guard (will be skipped):")
-                        .font(.caption.weight(.semibold))
+                        .font(ReclaimTypography.secondary.weight(.semibold))
                         .foregroundStyle(.red)
                     ForEach(plan.blockedItems) { blocked in
                         Text("• \(blocked.item.path): \(blocked.verdict.blockReason ?? "Protected")")
-                            .font(.caption2)
+                            .font(ReclaimTypography.secondary)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -369,16 +404,16 @@ struct ReviewAndCleanSheet: View {
             if !plan.warningItems.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Items Requiring Warning Acknowledgement:")
-                        .font(.caption.weight(.semibold))
+                        .font(ReclaimTypography.secondary.weight(.semibold))
                         .foregroundStyle(.orange)
                     ForEach(plan.warningItems) { warned in
                         Text("• \(warned.item.name): \(warned.verdict.warningReasons.joined(separator: " "))")
-                            .font(.caption2)
+                            .font(ReclaimTypography.secondary)
                             .foregroundStyle(.secondary)
                     }
                     Toggle("Proceed with warned items", isOn: $acknowledgeWarnings)
                         .toggleStyle(.checkbox)
-                        .font(.caption.weight(.medium))
+                        .font(ReclaimTypography.bodyMedium)
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,74 +425,58 @@ struct ReviewAndCleanSheet: View {
     // MARK: - Execution Results View
 
     private func executionResultView(_ result: CleanupExecutionResult) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("You freed \(appState.formatBytes(result.freedBytes))")
-                            .font(.title.bold())
-                            .foregroundStyle(.green)
-                        Text("\(result.succeededCount) succeeded • \(result.failedCount) failed or skipped")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+        ReclaimPageScrollView {
+            ReclaimBanner(
+                icon: "checkmark.circle.fill",
+                tint: .green,
+                title: "You freed \(appState.formatBytes(result.freedBytes))",
+                message: "\(result.succeededCount) succeeded • \(result.failedCount) failed or skipped"
+            ) {
+                if result.canUndo && undoResult == nil {
+                    Button {
+                        performUndo(result: result)
+                    } label: {
+                        Label("Undo (Restore from Trash)", systemImage: "arrow.uturn.backward.circle.fill")
                     }
-                    Spacer()
-
-                    if result.canUndo && undoResult == nil {
-                        Button {
-                            performUndo(result: result)
-                        } label: {
-                            Label("Undo (Restore from Trash)", systemImage: "arrow.uturn.backward.circle.fill")
-                        }
-                        .buttonStyle(.reclaimPrimary(tint: .blue))
-                    }
+                    .buttonStyle(.reclaimPrimary(tint: .blue))
                 }
-                .padding(16)
-                .background(.green.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+            }
 
-                if let undoResult {
-                    HStack(spacing: 10) {
-                        Image(systemName: "arrow.uturn.backward.circle.fill")
-                            .foregroundStyle(.blue)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Restored \(undoResult.restoredCount) item\(undoResult.restoredCount == 1 ? "" : "s") (\(appState.formatBytes(undoResult.restoredBytes)))")
-                                .font(.callout.weight(.semibold))
-                            if !undoResult.errors.isEmpty {
-                                Text(undoResult.errors.joined(separator: "\n"))
-                                    .font(.caption)
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                        Spacer()
-                    }
-                    .padding(12)
-                    .background(.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            if let undoResult {
+                ReclaimBanner(
+                    icon: "arrow.uturn.backward.circle.fill",
+                    tint: .blue,
+                    title: "Restored \(undoResult.restoredCount) item\(undoResult.restoredCount == 1 ? "" : "s") (\(appState.formatBytes(undoResult.restoredBytes)))",
+                    message: undoResult.errors.isEmpty ? nil : undoResult.errors.joined(separator: "\n")
+                )
+            }
+
+            ReclaimSectionCard(
+                icon: "list.bullet.rectangle",
+                tint: .accentColor,
+                title: "Action Outcomes",
+                subtitle: "Detailed status for every staged item."
+            ) {
+                Menu("Export Action Log") {
+                    Button("Export as CSV…") { appState.exportActionLogCSV() }
+                    Button("Export as JSON…") { appState.exportActionLogJSON() }
                 }
-
-                HStack {
-                    Text("Action Outcomes")
-                        .font(.headline)
-                    Spacer()
-                    Menu("Export Action Log") {
-                        Button("Export as CSV…") { appState.exportActionLogCSV() }
-                        Button("Export as JSON…") { appState.exportActionLogJSON() }
-                    }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
-                }
-
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+            } content: {
+                LazyVStack(spacing: 8) {
                     ForEach(result.outcomes) { outcome in
                         HStack(spacing: 10) {
                             Image(systemName: outcome.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(outcome.succeeded ? .green : .red)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(outcome.path)
-                                    .font(.system(.caption, design: .monospaced))
+                                    .font(ReclaimTypography.secondaryMono)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 if let msg = outcome.errorMessage {
                                     Text(msg)
-                                        .font(.caption2)
+                                        .font(ReclaimTypography.secondary)
                                         .foregroundStyle(.red)
                                 }
                             }
@@ -477,17 +496,16 @@ struct ReviewAndCleanSheet: View {
                                 .disabled(retryingOutcomeIDs.contains(outcome.id))
                             }
                             Text(outcome.action.displayName)
-                                .font(.caption2)
+                                .font(ReclaimTypography.secondary)
                                 .foregroundStyle(.secondary)
                             Text(appState.formatBytes(outcome.allocatedSize))
-                                .font(.caption.monospacedDigit())
+                                .font(ReclaimTypography.bodyNumeric)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(10)
-                        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+                        .reclaimRowSurface()
                     }
+                }
             }
-            .padding(18)
         }
     }
 
@@ -498,7 +516,7 @@ struct ReviewAndCleanSheet: View {
             if executionResult == nil {
                 Button("Clear Collector") {
                     appState.clearCollector()
-                    dismiss()
+                    appState.navigateBackFromInPageSection()
                 }
                 .buttonStyle(.reclaimDestructive)
                 .disabled(appState.collectorItems.isEmpty || isExecuting)
@@ -533,7 +551,7 @@ struct ReviewAndCleanSheet: View {
             } else {
                 Spacer()
                 Button("Done") {
-                    dismiss()
+                    appState.navigateBackFromInPageSection()
                 }
                 .buttonStyle(.reclaimPrimary)
             }
@@ -564,40 +582,46 @@ struct ReviewAndCleanSheet: View {
 
     private func retryWithAdminHelper(outcome: CleanupItemOutcome, in currentResult: CleanupExecutionResult) {
         retryingOutcomeIDs.insert(outcome.id)
+        shared.isPerformingCleanup = true
+        shared.cleanupProgressLabel = "Removing protected item…"
         Task {
             do {
                 try await shared.privilegedHelperClient.deleteProtectedItem(at: outcome.path)
+                let updatedOutcomes = currentResult.outcomes.map { entry in
+                    guard entry.id == outcome.id else { return entry }
+                    return CleanupItemOutcome(
+                        id: entry.id,
+                        path: entry.path,
+                        allocatedSize: entry.allocatedSize,
+                        action: entry.action,
+                        succeeded: true,
+                        errorMessage: nil,
+                        trashReceipt: nil
+                    )
+                }
+                let newResult = CleanupExecutionResult(
+                    id: currentResult.id,
+                    executedAt: currentResult.executedAt,
+                    freedBytes: currentResult.freedBytes &+ outcome.allocatedSize,
+                    succeededCount: currentResult.succeededCount + 1,
+                    failedCount: max(0, currentResult.failedCount - 1),
+                    outcomes: updatedOutcomes,
+                    canUndo: currentResult.canUndo
+                )
+                await shared.notifyWorkspaceMutated(changedPaths: [outcome.path])
                 await MainActor.run {
                     retryingOutcomeIDs.remove(outcome.id)
-                    let updatedOutcomes = currentResult.outcomes.map { entry in
-                        guard entry.id == outcome.id else { return entry }
-                        return CleanupItemOutcome(
-                            id: entry.id,
-                            path: entry.path,
-                            allocatedSize: entry.allocatedSize,
-                            action: entry.action,
-                            succeeded: true,
-                            errorMessage: nil,
-                            trashReceipt: nil
-                        )
-                    }
-                    let newResult = CleanupExecutionResult(
-                        id: currentResult.id,
-                        executedAt: currentResult.executedAt,
-                        freedBytes: currentResult.freedBytes &+ outcome.allocatedSize,
-                        succeededCount: currentResult.succeededCount + 1,
-                        failedCount: max(0, currentResult.failedCount - 1),
-                        outcomes: updatedOutcomes,
-                        canUndo: currentResult.canUndo
-                    )
+                    shared.isPerformingCleanup = false
+                    shared.cleanupProgressLabel = nil
                     self.executionResult = newResult
                     self.appState.lastCleanupResult = newResult
-                    self.appState.recomputeInsights()
                     self.appState.showToast("Removed protected item via Admin Helper")
                 }
             } catch {
                 await MainActor.run {
                     retryingOutcomeIDs.remove(outcome.id)
+                    shared.isPerformingCleanup = false
+                    shared.cleanupProgressLabel = nil
                     let updatedOutcomes = currentResult.outcomes.map { entry in
                         guard entry.id == outcome.id else { return entry }
                         return CleanupItemOutcome(
@@ -678,6 +702,8 @@ struct ReviewAndCleanSheet: View {
 
     private func executeCleanup() {
         isExecuting = true
+        shared.isPerformingCleanup = true
+        shared.cleanupProgressLabel = "Cleaning \(appState.collectorItems.count) item\(appState.collectorItems.count == 1 ? "" : "s")…"
         let items = appState.collectorItems
         let action = selectedAction
         let dest = destinationDirectory.isEmpty ? nil : destinationDirectory
@@ -705,27 +731,38 @@ struct ReviewAndCleanSheet: View {
                 trashProvider: appState.trashProvider
             )
 
-            await appState.syncCollectorState()
+            let mutatedPaths = Set(result.outcomes.filter(\.succeeded).map(\.path))
+            await shared.notifyWorkspaceMutated(changedPaths: mutatedPaths)
             await MainActor.run {
                 self.executionResult = result
                 self.appState.lastCleanupResult = result
                 self.appState.lastUndoResult = nil
                 self.isExecuting = false
-                self.appState.recomputeInsights()
+                shared.isPerformingCleanup = false
+                shared.cleanupProgressLabel = nil
             }
         }
     }
 
     private func performUndo(result: CleanupExecutionResult) {
+        shared.isPerformingCleanup = true
+        shared.cleanupProgressLabel = "Restoring trashed items…"
         Task {
             let res = await appState.collectorManager.undo(
                 result: result,
                 trashProvider: appState.trashProvider
             )
-            await appState.syncCollectorState()
+            let restoredPaths = Set(
+                result.outcomes
+                    .filter { $0.succeeded && $0.trashReceipt != nil }
+                    .map(\.path)
+            )
+            await shared.notifyWorkspaceMutated(changedPaths: restoredPaths)
             await MainActor.run {
                 self.undoResult = res
                 self.appState.lastUndoResult = res
+                shared.isPerformingCleanup = false
+                shared.cleanupProgressLabel = nil
             }
         }
     }
@@ -735,7 +772,6 @@ struct ReviewAndCleanSheet: View {
 
 struct AppUninstallSheet: View {
     @Environment(AppState.self) private var appState
-    @Environment(\.dismiss) private var dismiss
 
     let appPath: String
 
@@ -765,16 +801,14 @@ struct AppUninstallSheet: View {
                     .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Uninstall \(appName)")
-                        .font(.title3.bold())
+                        .font(ReclaimTypography.pageTitle)
                     Text(appPath)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(ReclaimTypography.secondaryMono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
                 Spacer()
-                Button("Cancel") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
             }
             .padding(18)
 
@@ -784,31 +818,34 @@ struct AppUninstallSheet: View {
                 ProgressView("Checking ~/Library and /Library for associated leftovers…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                ReclaimPageScrollView {
+                    ReclaimSectionCard(
+                        icon: "app.badge",
+                        tint: .accentColor,
+                        title: "Application Bundle",
+                        subtitle: appPath
+                    ) {
                         Toggle(isOn: $includeAppBundle) {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Application Bundle: \(appName)")
-                                        .font(.callout.weight(.semibold))
-                                    Text(appPath)
-                                        .font(.system(.caption2, design: .monospaced))
-                                        .foregroundStyle(.secondary)
-                                }
+                                Text(appName)
+                                    .font(ReclaimTypography.bodyStrong)
                                 Spacer()
                                 Text(appState.formatBytes(appSizeBytes))
-                                    .font(.callout.monospacedDigit())
+                                    .font(ReclaimTypography.bodyNumeric)
                                     .foregroundStyle(.secondary)
                             }
                         }
                         .toggleStyle(.checkbox)
-                        .padding(12)
-                        .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: 10))
+                        .reclaimRowSurface()
+                    }
 
-                        HStack {
-                            Text("Associated Library Leftovers (\(leftovers.count))")
-                                .font(.headline)
-                            Spacer()
+                    ReclaimSectionCard(
+                        icon: "folder.badge.minus",
+                        tint: .orange,
+                        title: "Associated Library Leftovers (\(leftovers.count))",
+                        subtitle: "Application Support, Caches, Containers, and Preferences."
+                    ) {
+                        HStack(spacing: 8) {
                             if !leftovers.isEmpty {
                                 Button("Select All") {
                                     selectedPaths = Set(leftovers.map(\.path))
@@ -821,57 +858,51 @@ struct AppUninstallSheet: View {
                             }
                         }
                         .controlSize(.small)
-
+                    } content: {
                         if leftovers.isEmpty {
                             Text("No matching Application Support, Cache, Container, or Preference leftovers were found for \(appName).")
-                                .font(.callout)
+                                .font(ReclaimTypography.body)
                                 .foregroundStyle(.secondary)
-                                .padding(14)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
+                                .reclaimRowSurface()
                         } else {
-                            ForEach(leftovers) { candidate in
-                                Toggle(isOn: Binding(
-                                    get: { selectedPaths.contains(candidate.path) },
-                                    set: { isOn in
-                                        if isOn {
-                                            selectedPaths.insert(candidate.path)
-                                        } else {
-                                            selectedPaths.remove(candidate.path)
-                                        }
-                                    }
-                                )) {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            HStack(spacing: 6) {
-                                                Text(candidate.name)
-                                                    .font(.callout.weight(.medium))
-                                                Text(candidate.category)
-                                                    .font(.caption2)
-                                                    .foregroundStyle(.secondary)
-                                                    .padding(.horizontal, 6)
-                                                    .padding(.vertical, 1)
-                                                    .background(.quaternary, in: Capsule())
+                            LazyVStack(spacing: 8) {
+                                ForEach(leftovers) { candidate in
+                                    Toggle(isOn: Binding(
+                                        get: { selectedPaths.contains(candidate.path) },
+                                        set: { isOn in
+                                            if isOn {
+                                                selectedPaths.insert(candidate.path)
+                                            } else {
+                                                selectedPaths.remove(candidate.path)
                                             }
-                                            Text(candidate.path)
-                                                .font(.system(.caption2, design: .monospaced))
-                                                .foregroundStyle(.secondary)
-                                                .lineLimit(1)
-                                                .truncationMode(.middle)
                                         }
-                                        Spacer()
-                                        Text(appState.formatBytes(candidate.allocatedSize))
-                                            .font(.callout.monospacedDigit())
-                                            .foregroundStyle(.secondary)
+                                    )) {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                HStack(spacing: 6) {
+                                                    Text(candidate.name)
+                                                        .font(ReclaimTypography.bodyMedium)
+                                                    ReclaimStatusPill(text: candidate.category, tint: .secondary)
+                                                }
+                                                Text(candidate.path)
+                                                    .font(ReclaimTypography.secondaryMono)
+                                                    .foregroundStyle(.secondary)
+                                                    .lineLimit(1)
+                                                    .truncationMode(.middle)
+                                            }
+                                            Spacer()
+                                            Text(appState.formatBytes(candidate.allocatedSize))
+                                                .font(ReclaimTypography.bodyNumeric)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
+                                    .toggleStyle(.checkbox)
+                                    .reclaimRowSurface()
                                 }
-                                .toggleStyle(.checkbox)
-                                .padding(10)
-                                .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
                             }
                         }
                     }
-                    .padding(18)
                 }
             }
 
@@ -879,7 +910,7 @@ struct AppUninstallSheet: View {
 
             HStack {
                 Text("Selected: \(appState.formatBytes(totalSelectedBytes))")
-                    .font(.callout.monospacedDigit())
+                    .font(ReclaimTypography.bodyNumeric)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Stage in Collector") {
@@ -896,7 +927,7 @@ struct AppUninstallSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 620, height: 500)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: appPath) {
             await loadAppAndLeftovers()
         }
@@ -978,9 +1009,10 @@ struct AppUninstallSheet: View {
             await appState.collectorManager.add(contentsOf: collectorItems)
             await appState.syncCollectorState()
             await MainActor.run {
-                dismiss()
                 if openReview {
-                    appState.showReviewAndClean = true
+                    appState.openInPage(.reviewAndClean)
+                } else {
+                    appState.navigateBackFromInPageSection()
                 }
             }
         }

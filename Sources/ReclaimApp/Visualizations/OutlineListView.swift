@@ -79,7 +79,8 @@ struct OutlineListView: NSViewRepresentable {
             selectedNodeID: selectedNodeID,
             sortColumn: sortColumn,
             sortAscending: sortAscending,
-            unitStyle: unitStyle
+            unitStyle: unitStyle,
+            colorPalette: appState.colorPalette
         )
         return scrollView
     }
@@ -92,7 +93,8 @@ struct OutlineListView: NSViewRepresentable {
             selectedNodeID: selectedNodeID,
             sortColumn: sortColumn,
             sortAscending: sortAscending,
-            unitStyle: unitStyle
+            unitStyle: unitStyle,
+            colorPalette: appState.colorPalette
         )
     }
 
@@ -194,6 +196,7 @@ struct OutlineListView: NSViewRepresentable {
         private var nodeIDs: [NodeID] = []
         private var parentAllocatedSize: UInt64 = 0
         private var unitStyle: SizeUnitStyle = .decimal
+        private var colorPalette: ColorPaletteMode = .standard
         private var isProgrammaticSelection = false
         private var lastDatasetSignature: String = ""
 
@@ -222,13 +225,15 @@ struct OutlineListView: NSViewRepresentable {
             selectedNodeID: NodeID,
             sortColumn: SortColumn,
             sortAscending: Bool,
-            unitStyle: SizeUnitStyle
+            unitStyle: SizeUnitStyle,
+            colorPalette: ColorPaletteMode
         ) {
             self.tree = tree
             self.parentAllocatedSize = parentAllocatedSize
             self.unitStyle = unitStyle
+            self.colorPalette = colorPalette
 
-            let sig = "\(tree.scannedAt.timeIntervalSince1970)-\(tree.nodeCount)-\(nodeIDs.count)-\(nodeIDs.first ?? -1)-\(nodeIDs.last ?? -1)-\(sortColumn.rawValue)-\(sortAscending)-\(unitStyle.rawValue)"
+            let sig = "\(parentAllocatedSize)-\(colorPalette.rawValue)-\(tree.scannedAt.timeIntervalSince1970)-\(tree.nodeCount)-\(nodeIDs.count)-\(nodeIDs.first ?? -1)-\(nodeIDs.last ?? -1)-\(sortColumn.rawValue)-\(sortAscending)-\(unitStyle.rawValue)"
             let dataChanged = sig != lastDatasetSignature || self.nodeIDs != nodeIDs
             self.nodeIDs = nodeIDs
 
@@ -282,6 +287,28 @@ struct OutlineListView: NSViewRepresentable {
 
         // MARK: NSTableViewDelegate
 
+        func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+            let rowID = NSUserInterfaceItemIdentifier("PercentageBarRowView")
+            let rowView: PercentageBarTableRowView
+            if let reused = tableView.makeView(withIdentifier: rowID, owner: self) as? PercentageBarTableRowView {
+                rowView = reused
+            } else {
+                rowView = PercentageBarTableRowView()
+                rowView.identifier = rowID
+            }
+
+            if let tree, row >= 0 && row < nodeIDs.count,
+               let node = tree.node(id: nodeIDs[row]),
+               !node.isCloudPlaceholder,
+               parentAllocatedSize > 0 {
+                rowView.percentageFraction = min(1.0, Double(node.allocatedSize) / Double(parentAllocatedSize))
+                rowView.barColor = NSColor(ReclaimPalette.color(forFolderIndex: row, mode: colorPalette))
+            } else {
+                rowView.percentageFraction = 0
+            }
+            return rowView
+        }
+
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !isProgrammaticSelection, let tableView else { return }
             let row = tableView.selectedRow
@@ -311,8 +338,8 @@ struct OutlineListView: NSViewRepresentable {
                 tf.translatesAutoresizingMaskIntoConstraints = false
                 tf.lineBreakMode = .byTruncatingMiddle
                 tf.font = colID.isRightAligned
-                    ? NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
-                    : NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+                    ? NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                    : NSFont.systemFont(ofSize: NSFont.systemFontSize)
                 tf.alignment = colID.isRightAligned ? .right : .left
                 cell.addSubview(tf)
                 cell.textField = tf
@@ -535,7 +562,7 @@ struct OutlineListView: NSViewRepresentable {
 
         @objc private func menuUninstallApp(_ sender: NSMenuItem) {
             if let path = sender.representedObject as? String {
-                appState.appUninstallTargetPath = path
+                appState.openInPage(.appUninstall(path))
             }
         }
 
@@ -544,6 +571,51 @@ struct OutlineListView: NSViewRepresentable {
                 appState.addToCollector(nodeID: NodeID(num.int32Value))
             }
         }
+    }
+}
+
+private final class PercentageBarTableRowView: NSTableRowView {
+    var percentageFraction: Double = 0 {
+        didSet {
+            if abs(oldValue - percentageFraction) > 0.0005 {
+                needsDisplay = true
+            }
+        }
+    }
+
+    var barColor: NSColor = .controlAccentColor {
+        didSet {
+            if oldValue != barColor {
+                needsDisplay = true
+            }
+        }
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+
+        guard !isSelected, percentageFraction > 0.0005, bounds.width > 4, bounds.height > 2 else {
+            return
+        }
+
+        let barRect = bounds.insetBy(dx: 0, dy: 1)
+        let fillWidth = max(3, barRect.width * CGFloat(min(1.0, max(0.0, percentageFraction))))
+        let fillRect = NSRect(x: barRect.minX, y: barRect.minY, width: fillWidth, height: barRect.height)
+
+        let clipPath = NSBezierPath(roundedRect: barRect, xRadius: 6, yRadius: 6)
+        NSGraphicsContext.saveGraphicsState()
+        clipPath.addClip()
+
+        barColor.withAlphaComponent(0.14).setFill()
+        fillRect.fill()
+
+        if fillWidth >= 4 {
+            let indicatorRect = NSRect(x: fillRect.maxX - 1.5, y: barRect.minY, width: 1.5, height: barRect.height)
+            barColor.withAlphaComponent(0.34).setFill()
+            indicatorRect.fill()
+        }
+
+        NSGraphicsContext.restoreGraphicsState()
     }
 }
 

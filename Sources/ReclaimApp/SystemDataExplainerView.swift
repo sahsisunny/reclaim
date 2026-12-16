@@ -24,16 +24,11 @@ struct SystemDataExplainerView: View {
                     description: Text("Reclaim translates macOS “System Data” into plain-language categories like Caches, Xcode DerivedData, Docker images, Purgeable space, and APFS Snapshots.")
                 )
             } else if let breakdown {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        summaryHeader(breakdown)
-                        segmentedBar(breakdown)
-                        bucketsSection(breakdown)
-                        snapshotsSection
-                    }
-                    .padding(24)
-                    .frame(maxWidth: 960)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                ReclaimPageScrollView {
+                    summaryHeader(breakdown)
+                    segmentedBar(breakdown)
+                    bucketsSection(breakdown)
+                    snapshotsSection
                 }
             } else {
                 ProgressView("Analyzing System Data contributors…")
@@ -43,37 +38,25 @@ struct SystemDataExplainerView: View {
     }
 
     private func summaryHeader(_ breakdown: SystemDataBreakdown) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(appState.l("System Data Explained"))
-                        .font(.title2.bold())
-                    Text("Observed System Data contributors: \(appState.formatBytes(breakdown.totalObservedBytes))")
-                        .font(.callout)
+        ReclaimBanner(
+            icon: "gearshape.2.fill",
+            tint: .indigo,
+            title: "Observed System Data: \(appState.formatBytes(breakdown.totalObservedBytes))",
+            message: breakdown.explanationFooter
+        ) {
+            if breakdown.purgeableBytes > 0 {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(appState.l("Purgeable Space"))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
+                    Text(appState.formatBytes(breakdown.purgeableBytes))
+                        .font(ReclaimTypography.bodyStrong.monospacedDigit())
+                        .foregroundStyle(.blue)
                 }
-                Spacer()
-                if breakdown.purgeableBytes > 0 {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(appState.l("Purgeable Space"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(appState.formatBytes(breakdown.purgeableBytes))
-                            .font(.headline.monospacedDigit())
-                            .foregroundStyle(.blue)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.blue.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
-
-            Text(breakdown.explanationFooter)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 
@@ -81,161 +64,162 @@ struct SystemDataExplainerView: View {
         let nonZero = breakdown.buckets.filter { $0.allocatedBytes > 0 }
         let total = max(1, nonZero.reduce(UInt64(0)) { $0 &+ $1.allocatedBytes })
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text(appState.l("Breakdown by Contributor"))
-                .font(.headline)
-
+        return ReclaimSectionCard(
+            icon: "chart.bar.xaxis",
+            tint: .blue,
+            title: appState.l("Breakdown by Contributor"),
+            subtitle: "Non-overlapping observed categories inside your startup scan."
+        ) {
             if nonZero.isEmpty {
                 Text("No large System Data contributors were observed in this scan root.")
-                    .font(.callout)
+                    .font(ReclaimTypography.body)
                     .foregroundStyle(.secondary)
             } else {
-                GeometryReader { geo in
-                    HStack(spacing: 2) {
-                        ForEach(Array(nonZero.enumerated()), id: \.element.id) { idx, bucket in
-                            let fraction = Double(bucket.allocatedBytes) / Double(total)
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(ReclaimPalette.color(forFolderIndex: idx, mode: appState.colorPalette))
-                                .frame(width: max(4, geo.size.width * fraction))
-                                .help("\(bucket.title): \(appState.formatBytes(bucket.allocatedBytes))")
+                VStack(alignment: .leading, spacing: 12) {
+                    GeometryReader { geo in
+                        HStack(spacing: 2) {
+                            ForEach(Array(nonZero.enumerated()), id: \.element.id) { idx, bucket in
+                                let fraction = Double(bucket.allocatedBytes) / Double(total)
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(ReclaimPalette.color(forFolderIndex: idx, mode: appState.colorPalette))
+                                    .frame(width: max(4, geo.size.width * fraction))
+                                    .help("\(bucket.title): \(appState.formatBytes(bucket.allocatedBytes))")
+                            }
                         }
                     }
-                }
-                .frame(height: 18)
+                    .frame(height: 18)
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], alignment: .leading, spacing: 6) {
-                    ForEach(Array(nonZero.enumerated()), id: \.element.id) { idx, bucket in
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(ReclaimPalette.color(forFolderIndex: idx, mode: appState.colorPalette))
-                                .frame(width: 8, height: 8)
-                            Text(bucket.title)
-                                .font(.caption)
-                                .lineLimit(1)
-                            Spacer()
-                            Text(appState.formatBytes(bucket.allocatedBytes))
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 8)], alignment: .leading, spacing: 6) {
+                        ForEach(Array(nonZero.enumerated()), id: \.element.id) { idx, bucket in
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(ReclaimPalette.color(forFolderIndex: idx, mode: appState.colorPalette))
+                                    .frame(width: 8, height: 8)
+                                Text(bucket.title)
+                                    .font(ReclaimTypography.secondary)
+                                    .lineLimit(1)
+                                Spacer()
+                                Text(appState.formatBytes(bucket.allocatedBytes))
+                                    .font(ReclaimTypography.secondary.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
             }
         }
-        .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary, lineWidth: 1))
     }
 
     private func bucketsSection(_ breakdown: SystemDataBreakdown) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(appState.l("What You Can Do"))
-                .font(.headline)
+        ReclaimSectionCard(
+            icon: "checklist",
+            tint: .green,
+            title: appState.l("What You Can Do"),
+            subtitle: "Actionable guidance and folder shortcuts for each System Data bucket."
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(breakdown.buckets) { bucket in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(bucket.riskHint.badgeSymbol)
+                            Text(bucket.title)
+                                .font(ReclaimTypography.sectionTitle)
+                            Spacer()
+                            Text(bucket.id == "local-snapshots"
+                                 ? "\(breakdown.snapshotCount) snapshot\(breakdown.snapshotCount == 1 ? "" : "s")"
+                                 : appState.formatBytes(bucket.allocatedBytes))
+                                .font(ReclaimTypography.bodyStrong.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
 
-            ForEach(breakdown.buckets) { bucket in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(bucket.riskHint.badgeSymbol)
-                        Text(bucket.title)
-                            .font(.headline)
-                        Spacer()
-                        Text(bucket.id == "local-snapshots"
-                             ? "\(breakdown.snapshotCount) snapshot\(breakdown.snapshotCount == 1 ? "" : "s")"
-                             : appState.formatBytes(bucket.allocatedBytes))
-                            .font(.callout.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
+                        Text(bucket.plainLanguageSummary)
+                            .font(ReclaimTypography.body)
 
-                    Text(bucket.plainLanguageSummary)
-                        .font(.callout)
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("Tip:")
+                                .font(ReclaimTypography.secondary.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(bucket.whatYouCanDo)
+                                .font(ReclaimTypography.secondary)
+                                .foregroundStyle(.secondary)
+                        }
 
-                    HStack(alignment: .top, spacing: 6) {
-                        Text("Tip:")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                        Text(bucket.whatYouCanDo)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if !bucket.relatedPaths.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
-                                ForEach(bucket.relatedPaths, id: \.self) { path in
-                                    Button {
-                                        if let nodeID = appState.scanTree?.findNode(byPath: path) {
-                                            appState.jumpToNodeInExplorer(nodeID)
-                                        } else {
-                                            appState.permissionsProvider.revealInFileBrowser(path: path)
+                        if !bucket.relatedPaths.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(bucket.relatedPaths, id: \.self) { path in
+                                        Button {
+                                            if let nodeID = appState.scanTree?.findNode(byPath: path) {
+                                                appState.jumpToNodeInExplorer(nodeID)
+                                            } else {
+                                                appState.permissionsProvider.revealInFileBrowser(path: path)
+                                            }
+                                        } label: {
+                                            Label(path, systemImage: "folder")
+                                                .font(ReclaimTypography.secondaryMono)
                                         }
-                                    } label: {
-                                        Label(path, systemImage: "folder")
-                                            .font(.system(.caption2, design: .monospaced))
+                                        .buttonStyle(.reclaimSecondary)
+                                        .controlSize(.small)
                                     }
-                                    .buttonStyle(.reclaimSecondary)
-                                    .controlSize(.small)
                                 }
                             }
                         }
                     }
+                    .reclaimRowSurface()
                 }
-                .padding(14)
-                .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary, lineWidth: 1))
             }
         }
     }
 
     private var snapshotsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(appState.l("Local APFS Time Machine Snapshots"))
-                    .font(.headline)
-                Spacer()
-                Button("Refresh") {
-                    Task { await appState.refreshVolumesAndPermissions() }
+        ReclaimSectionCard(
+            icon: "camera.aperture",
+            tint: .blue,
+            title: appState.l("Local APFS Time Machine Snapshots"),
+            subtitle: "Local volume snapshots managed automatically or thinned via Admin Helper."
+        ) {
+            Button("Refresh") {
+                Task { await appState.refreshVolumesAndPermissions() }
+            }
+            .buttonStyle(.reclaimSecondary)
+            .controlSize(.small)
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                if let snapshotDeleteError {
+                    Text(snapshotDeleteError)
+                        .font(ReclaimTypography.secondary)
+                        .foregroundStyle(.red)
+                        .reclaimRowSurface()
                 }
-                .buttonStyle(.reclaimSecondary)
-                .controlSize(.small)
-            }
 
-            if let snapshotDeleteError {
-                Text(snapshotDeleteError)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-            }
-
-            if appState.localSnapshots.isEmpty {
-                Text("No local APFS Time Machine snapshots found on the startup volume.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 10))
-            } else {
-                ForEach(appState.localSnapshots) { snap in
-                    HStack {
-                        Image(systemName: "camera.aperture")
-                            .foregroundStyle(.blue)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(snap.name)
-                                .font(.system(.callout, design: .monospaced))
-                            Text("Mount: \(snap.mountPath)\(snap.date.map { " • \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "")")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                if appState.localSnapshots.isEmpty {
+                    Text("No local APFS Time Machine snapshots found on the startup volume.")
+                        .font(ReclaimTypography.body)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .reclaimRowSurface()
+                } else {
+                    ForEach(appState.localSnapshots) { snap in
+                        HStack {
+                            Image(systemName: "camera.aperture")
+                                .foregroundStyle(.blue)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(snap.name)
+                                    .font(ReclaimTypography.bodyMono)
+                                Text("Mount: \(snap.mountPath)\(snap.date.map { " • \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "")")
+                                    .font(ReclaimTypography.secondary)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Delete Snapshot", role: .destructive) {
+                                snapshotToDelete = snap
+                            }
+                            .buttonStyle(.reclaimDestructive)
+                            .controlSize(.small)
+                            .disabled(isDeletingSnapshot)
                         }
-                        Spacer()
-                        Button("Delete Snapshot", role: .destructive) {
-                            snapshotToDelete = snap
-                        }
-                        .buttonStyle(.reclaimDestructive)
-                        .controlSize(.small)
-                        .disabled(isDeletingSnapshot)
+                        .reclaimRowSurface()
                     }
-                    .padding(10)
-                    .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
         }
@@ -268,8 +252,8 @@ struct SystemDataExplainerView: View {
                 snapshotToDelete = nil
                 switch result {
                 case .success:
-                    appState.recomputeInsights()
                     appState.showToast("Deleted snapshot \(snap.name)")
+                    Task { await shared.notifyWorkspaceMutated(changedPaths: []) }
                 case .failure(let error):
                     snapshotDeleteError = error.localizedDescription
                 }

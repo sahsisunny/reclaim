@@ -118,13 +118,13 @@ struct InspectorPanelView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(name)
-                            .font(.headline)
+                            .font(ReclaimTypography.sectionTitle)
                             .lineLimit(2)
                         Label(node.kind.displayName, systemImage: node.kind.systemImage)
-                            .font(.caption.weight(.medium))
+                            .font(ReclaimTypography.secondary.weight(.medium))
                             .foregroundStyle(ReclaimPalette.color(for: node.kind, mode: appState.colorPalette))
                         Text(appState.formatBytes(node.allocatedSize))
-                            .font(.title3.bold().monospacedDigit())
+                            .font(ReclaimTypography.displayTitle.bold().monospacedDigit())
                     }
                 }
 
@@ -151,10 +151,10 @@ struct InspectorPanelView: View {
                 // Full Path
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Full Path")
-                        .font(.caption.weight(.semibold))
+                        .font(ReclaimTypography.secondary.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text(path)
-                        .font(.system(.caption2, design: .monospaced))
+                        .font(ReclaimTypography.secondaryMono)
                         .textSelection(.enabled)
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -176,7 +176,7 @@ struct InspectorPanelView: View {
                 VStack(spacing: 8) {
                     if isAppBundle {
                         Button {
-                            appState.appUninstallTargetPath = path
+                            appState.openInPage(.appUninstall(path))
                         } label: {
                             Label("Uninstall & Check Leftovers…", systemImage: "trash.circle")
                         }
@@ -269,37 +269,37 @@ struct InspectorPanelView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text(appState.l("Why is this here?"))
-                    .font(.caption.weight(.semibold))
+                    .font(ReclaimTypography.secondary.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
                 if let rule {
                     Text("\(rule.riskLevel.badgeSymbol) \(appState.localizedRiskName(rule.riskLevel))")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                 }
             }
 
             if let explanation = pathExplanation {
                 HStack(spacing: 6) {
                     Text(explanation.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(ReclaimTypography.sectionTitle)
                     Spacer(minLength: 4)
                     explanationSourceBadge(explanation.source)
                 }
 
                 Text(explanation.summary)
-                    .font(.caption)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if !explanation.safetyNote.isEmpty {
                     Text(explanation.safetyNote)
-                        .font(.caption2)
+                        .font(ReclaimTypography.secondary)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text("Analyze this path locally using Reclaim’s rule catalog, knowledge base, or on-device AI.")
-                    .font(.caption)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
             }
 
@@ -329,7 +329,7 @@ struct InspectorPanelView: View {
                 Spacer()
 
                 Text(appState.shared.aiExplainer.isAvailable ? "On-device AI ready" : "Offline KB")
-                    .font(.caption2)
+                    .font(.caption)
                     .foregroundStyle(.tertiary)
             }
         }
@@ -344,7 +344,7 @@ struct InspectorPanelView: View {
         case .localKnowledgeBase: ("Knowledge Base", .blue)
         }
         return Text(label)
-            .font(.caption2.weight(.semibold))
+            .font(.caption.weight(.semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
@@ -384,7 +384,7 @@ struct InspectorPanelView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 115), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(badges, id: \.title) { badge in
                     Label(badge.title, systemImage: badge.icon)
-                        .font(.caption2.weight(.medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(badge.color)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
@@ -420,15 +420,15 @@ struct InspectorPanelView: View {
     private func metaRow(icon: String, _ label: String, value: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.caption2)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.tertiary)
-                .frame(width: 14)
+                .frame(width: 16)
             Text(label)
-                .font(.caption)
+                .font(ReclaimTypography.secondary)
                 .foregroundStyle(.secondary)
             Spacer()
             Text(value)
-                .font(.caption.monospacedDigit())
+                .font(ReclaimTypography.secondary.monospacedDigit())
                 .textSelection(.enabled)
         }
     }

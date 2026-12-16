@@ -170,26 +170,22 @@ struct SunburstView: View {
             VStack(spacing: 3) {
                 if appState.canNavigateUp {
                     Image(systemName: centerHovered ? "arrow.up.circle.fill" : "arrow.up")
-                        .font(.caption.weight(.semibold))
+                        .font(ReclaimTypography.secondary.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
                 Text(rootTitle)
-                    .font(.caption.weight(.semibold))
+                    .font(ReclaimTypography.secondary.weight(.semibold))
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                 Text(appState.formatBytes(rootAllocatedBytes))
-                    .font(.caption2.monospacedDigit())
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             .padding(8)
             .frame(width: hubDiameter, height: hubDiameter)
-            .background(
-                Circle()
-                    .fill(centerHovered && appState.canNavigateUp ? Color.accentColor.opacity(0.14) : Color(nsColor: .controlBackgroundColor))
-            )
-            .overlay(
-                Circle()
-                    .strokeBorder(.quaternary, lineWidth: 1)
+            .reclaimGlassCircle(
+                tint: centerHovered && appState.canNavigateUp ? .accentColor.opacity(0.35) : nil,
+                interactive: appState.canNavigateUp
             )
         }
         .buttonStyle(.plain)
@@ -208,33 +204,32 @@ struct SunburstView: View {
                     .fill(slice.isAggregate ? Color.secondary : ReclaimPalette.color(for: slice.kind, mode: appState.colorPalette))
                     .frame(width: 8, height: 8)
                 Text(slice.label)
-                    .font(.caption.weight(.semibold))
+                    .font(ReclaimTypography.bodyStrong)
                     .lineLimit(1)
             }
             Text("\(appState.formatBytes(slice.allocatedSize)) • \(String(format: "%.1f%%", percent)) of \(rootTitle)")
-                .font(.caption2.monospacedDigit())
+                .font(ReclaimTypography.secondary.monospacedDigit())
                 .foregroundStyle(.secondary)
             if slice.isAggregate {
                 Text("Multiple smaller items grouped")
-                    .font(.caption2)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
             } else if let nid = slice.nodeID, tree.node(id: nid)?.isDirectory == true {
                 Text("Double-click to drill in")
-                    .font(.caption2)
+                    .font(ReclaimTypography.secondary)
                     .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 1))
-        .shadow(radius: 4, y: 2)
+        .reclaimGlassSurface(cornerRadius: 10)
+        .shadow(radius: 6, y: 3)
     }
 
     private var ringSummarySidebar: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Top Items in \(rootTitle)")
-                .font(.caption.weight(.semibold))
+                .font(ReclaimTypography.secondary.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 12)
                 .padding(.top, 12)
@@ -264,16 +259,16 @@ struct SunburstView: View {
                                     .frame(width: 10, height: 10)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(slice.label)
-                                        .font(.caption.weight(.medium))
+                                        .font(ReclaimTypography.bodyMedium)
                                         .lineLimit(1)
                                     Text("\(appState.formatBytes(slice.allocatedSize)) (\(String(format: "%.1f%%", pct)))")
-                                        .font(.caption2.monospacedDigit())
+                                        .font(ReclaimTypography.secondary.monospacedDigit())
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if let nid = slice.nodeID, tree.node(id: nid)?.isDirectory == true {
                                     Image(systemName: "chevron.right")
-                                        .font(.caption2)
+                                        .font(.caption)
                                         .foregroundStyle(.tertiary)
                                 }
                             }
@@ -378,7 +373,7 @@ struct SunburstView: View {
         Divider()
         if path.lowercased().hasSuffix(".app") {
             Button("Uninstall & Check Leftovers…") {
-                appState.appUninstallTargetPath = path
+                appState.openInPage(.appUninstall(path))
             }
         } else {
             Button("Add to Collector") {
