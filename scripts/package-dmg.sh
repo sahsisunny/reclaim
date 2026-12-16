@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="${1:-${ROOT_DIR}/build/Reclaim.app}"
-FINAL_DMG="${2:-${ROOT_DIR}/dist/Reclaim-macOS-Universal.dmg}"
+FINAL_DMG="${2:-${ROOT_DIR}/dist/Reclaim.dmg}"
+SUBTITLE="${3:-If prompted on first open, allow in System Settings → Privacy & Security.}"
 ICON_PATH="${ROOT_DIR}/Sources/SiftApp/Resources/AppIcon.icns"
 BG_DIR="${ROOT_DIR}/dist/dmg-bg"
 STAGING_DIR="${ROOT_DIR}/build/dmg-staging"
@@ -24,8 +25,8 @@ mkdir -p "$(dirname "${FINAL_DMG}")" "${BG_DIR}"
 rm -rf "${STAGING_DIR}" "${RW_DMG}" "${FINAL_DMG}"
 
 echo "Rendering Retina DMG background..."
-swift "${ROOT_DIR}/scripts/render_dmg_bg.swift" "${BG_DIR}/background.png" 1
-swift "${ROOT_DIR}/scripts/render_dmg_bg.swift" "${BG_DIR}/background@2x.png" 2
+swift "${ROOT_DIR}/scripts/render_dmg_bg.swift" "${BG_DIR}/background.png" 1 "${SUBTITLE}"
+swift "${ROOT_DIR}/scripts/render_dmg_bg.swift" "${BG_DIR}/background@2x.png" 2 "${SUBTITLE}"
 
 resolve_dmgbuild() {
     if [[ -n "${DMGBUILD_BIN:-}" && -x "${DMGBUILD_BIN}" ]]; then

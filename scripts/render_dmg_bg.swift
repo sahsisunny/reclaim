@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: render_dmg_bg.swift <output_png_path> [scale]\n", stderr)
+    fputs("Usage: render_dmg_bg.swift <output_png_path> [scale] [subtitle_line_2]\n", stderr)
     exit(1)
 }
 
@@ -10,6 +10,9 @@ let outputPath = CommandLine.arguments[1]
 let width: CGFloat = 660
 let height: CGFloat = 420
 let scale: CGFloat = CommandLine.arguments.count >= 3 ? (CGFloat(Double(CommandLine.arguments[2]) ?? 2.0)) : 2.0
+let subtitleLine2: String = CommandLine.arguments.count >= 4 && !CommandLine.arguments[3].isEmpty
+    ? CommandLine.arguments[3]
+    : "If prompted on first open, allow in System Settings \u{2192} Privacy & Security."
 
 let pixelW = Int(width * scale)
 let pixelH = Int(height * scale)
@@ -78,10 +81,7 @@ let sub2Attrs: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 11, weight: .regular),
     .foregroundColor: NSColor.white.withAlphaComponent(0.55)
 ]
-let subtitle2 = NSAttributedString(
-    string: "macOS 15+ Universal • If prompted on first open, allow in System Settings \u{2192} Privacy & Security.",
-    attributes: sub2Attrs
-)
+let subtitle2 = NSAttributedString(string: subtitleLine2, attributes: sub2Attrs)
 let sub2Size = subtitle2.size()
 subtitle2.draw(at: NSPoint(x: (width - sub2Size.width) / 2, y: 308))
 
