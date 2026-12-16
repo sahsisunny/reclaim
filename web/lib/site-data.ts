@@ -7,8 +7,10 @@ export const SUPPORT_EMAIL = "sahsisunny@gmail.com";
 export const GITHUB_REPO_URL = "https://github.com/sahsisunny/reclaim";
 export const RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 export const LATEST_RELEASE_URL = `${GITHUB_REPO_URL}/releases/latest`;
-export const LATEST_DMG_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-Universal.dmg`;
-export const LATEST_ZIP_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-Universal.zip`;
+export const MACOS_26_DMG_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-26.dmg`;
+export const MACOS_26_ZIP_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-26.zip`;
+export const MACOS_15_DMG_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-15.dmg`;
+export const MACOS_15_ZIP_URL = `${LATEST_RELEASE_URL}/download/Reclaim-macOS-15.zip`;
 
 export const DEVELOPER_INFO = {
   name: "Sunny Sahsi",

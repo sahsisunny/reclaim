@@ -5,7 +5,8 @@
   <p>Native Swift 6 storage analyzer &amp; safe cleanup app for macOS 15+ and macOS 26+ Apple Intelligence.</p>
   <p>
     <a href="https://reclaim.sunnysahsi.com">Website</a> ·
-    <a href="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-Universal.dmg">Download .dmg</a> ·
+    <a href="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-26.dmg">Download macOS 26+ (AI)</a> ·
+    <a href="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-15.dmg">Download macOS 15+</a> ·
     <a href="https://github.com/sahsisunny/reclaim/releases">Releases</a> ·
     <a href="https://reclaim.sunnysahsi.com/safety">Safety Rules</a> ·
     <a href="https://reclaim.sunnysahsi.com/privacy">Privacy</a>
@@ -16,8 +17,10 @@
 
 ## Compatibility
 
-- **macOS 15.0+ (Sequoia & later):** Universal binary (`arm64` + `x86_64`) with offline storage maps, Smart Review, and Trash Undo.
-- **macOS 26.0+ (Tahoe & Apple Intelligence):** Weak-linked `FoundationModels` unlocks strictly on-device path explanations when available, with automatic offline fallback below macOS 26.
+Reclaim ships **two separate native builds** tailored per macOS release:
+
+- **macOS 26.0+ (Tahoe · Apple Intelligence — [`Reclaim-macOS-26.dmg`](https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-26.dmg)):** Compiled natively with `FoundationModels` for strictly on-device Apple Intelligence path explanations alongside offline Smart Review.
+- **macOS 15.0+ (Sequoia — [`Reclaim-macOS-15.dmg`](https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-15.dmg)):** Dedicated Sequoia build with offline storage maps, Smart Review rules, System Data breakdown, and Trash-First Undo.
 
 ---
 
@@ -36,10 +39,15 @@
 
 ### Install Release
 
-Download **`Reclaim-macOS-Universal.dmg`** from [GitHub Releases](https://github.com/sahsisunny/reclaim/releases/latest):
+Download the matching build for your Mac from [GitHub Releases](https://github.com/sahsisunny/reclaim/releases/latest):
+
+- **macOS 26+ (Apple Intelligence):** `Reclaim-macOS-26.dmg` (or `Reclaim-macOS-26.zip`)
+- **macOS 15+ (Sequoia):** `Reclaim-macOS-15.dmg` (or `Reclaim-macOS-15.zip`)
+
+Verify checksums in `dist/`:
 
 ```bash
-shasum -a 256 -c SHA256SUMS.txt
+shasum -a 256 -c SHA256SUMS-macos26.txt   # or SHA256SUMS-macos15.txt
 ```
 
 ### Build Locally
@@ -49,10 +57,11 @@ shasum -a 256 -c SHA256SUMS.txt
 open build/Reclaim.app
 ```
 
-Package Universal `.dmg` + `.zip` + CLI into `dist/`:
+Package a native `.dmg`, `.zip`, CLI binary, and checksums into `dist/`:
 
 ```bash
-./scripts/build-app.sh release --universal --package
+./scripts/build-app.sh release --package --target=macos26   # macOS 26+ (Apple Intelligence)
+./scripts/build-app.sh release --package --target=macos15   # macOS 15+ (Sequoia)
 ```
 
 ### CLI & Tests

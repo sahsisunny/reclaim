@@ -18,8 +18,10 @@ import { buildPageMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import {
   APP_VERSION,
   GITHUB_REPO_URL,
-  LATEST_DMG_URL,
-  LATEST_ZIP_URL,
+  MACOS_15_DMG_URL,
+  MACOS_15_ZIP_URL,
+  MACOS_26_DMG_URL,
+  MACOS_26_ZIP_URL,
   RELEASES_URL,
 } from "@/lib/site-data";
 
@@ -41,7 +43,7 @@ const INSTALL_STEPS = [
     step: "01",
     title: "Download or Build Reclaim.app",
     detail:
-      "Grab Reclaim-macOS-Universal.dmg from GitHub Releases or compile locally via ./scripts/build-app.sh release.",
+      "Pick Reclaim-macOS-26.dmg (Apple Intelligence) or Reclaim-macOS-15.dmg from GitHub Releases, or compile locally.",
   },
   {
     step: "02",
@@ -71,20 +73,27 @@ export default function DownloadPage() {
         badge={
           <>
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            v{APP_VERSION} · Universal macOS 15+ &amp; 26+
+            v{APP_VERSION} · macOS 26+ AI &amp; macOS 15+
           </>
         }
         title="Get Reclaim for macOS."
-        description="Universal Apple Silicon & Intel build. Runs offline on macOS 15.0+ and unlocks on-device Apple Intelligence on macOS 26+."
+        description="Two dedicated builds: macOS 26+ (Tahoe) compiled with on-device Apple Intelligence, and macOS 15+ (Sequoia) with offline Smart Review."
         scrollTarget={{ href: "#content", label: "Setup & CLI Guide" }}
         actions={
           <>
             <a
-              href={LATEST_DMG_URL}
+              href={MACOS_26_DMG_URL}
               className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download Universal .dmg
+              macOS 26+ (AI) .dmg
+            </a>
+            <a
+              href={MACOS_15_DMG_URL}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface"
+            >
+              <Download className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+              macOS 15+ .dmg
             </a>
             <a
               href={RELEASES_URL}
@@ -112,29 +121,29 @@ export default function DownloadPage() {
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
                 <dt className="flex items-center gap-2 text-muted">
-                  <HardDrive className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
-                  Minimum OS
+                  <Sparkles className="h-4 w-4 text-accent-amber" aria-hidden="true" />
+                  macOS 26+ Build
                 </dt>
                 <dd className="font-mono text-xs font-medium text-foreground">
-                  macOS 15.0+ (Sequoia)
+                  Tahoe · Apple Intelligence
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
                 <dt className="flex items-center gap-2 text-muted">
-                  <Sparkles className="h-4 w-4 text-accent-amber" aria-hidden="true" />
-                  macOS 26+ AI
+                  <HardDrive className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+                  macOS 15+ Build
                 </dt>
                 <dd className="font-mono text-xs font-medium text-foreground">
-                  FoundationModels (Weak-Linked)
+                  Sequoia · Offline Rules
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
                 <dt className="flex items-center gap-2 text-muted">
                   <Cpu className="h-4 w-4 text-accent-indigo" aria-hidden="true" />
-                  Architecture
+                  macOS 26+ AI
                 </dt>
                 <dd className="font-mono text-xs font-medium text-foreground">
-                  Universal (arm64 + x86_64)
+                  Native FoundationModels
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
@@ -142,12 +151,18 @@ export default function DownloadPage() {
                   <Lock className="h-4 w-4 text-accent-emerald" aria-hidden="true" />
                   Direct .zip
                 </dt>
-                <dd>
+                <dd className="flex flex-wrap justify-end gap-x-3 gap-y-1">
                   <a
-                    href={LATEST_ZIP_URL}
+                    href={MACOS_26_ZIP_URL}
                     className="font-mono text-xs font-medium text-accent-cyan underline decoration-border underline-offset-4"
                   >
-                    Reclaim-macOS-Universal.zip
+                    macOS-26.zip
+                  </a>
+                  <a
+                    href={MACOS_15_ZIP_URL}
+                    className="font-mono text-xs font-medium text-accent-cyan underline decoration-border underline-offset-4"
+                  >
+                    macOS-15.zip
                   </a>
                 </dd>
               </div>
@@ -211,6 +226,8 @@ export default function DownloadPage() {
               </p>
               <pre className="mt-4 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-relaxed text-foreground">
 {`./scripts/build-app.sh release
+./scripts/build-app.sh release --package --target=macos26
+./scripts/build-app.sh release --package --target=macos15
 open build/Reclaim.app`}
               </pre>
             </div>

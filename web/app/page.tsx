@@ -26,7 +26,8 @@ import { buildPageMetadata, faqJsonLd, softwareApplicationJsonLd } from "@/lib/s
 import {
   COMPETITOR_COMPARISON,
   HOME_PILLARS,
-  LATEST_DMG_URL,
+  MACOS_15_DMG_URL,
+  MACOS_26_DMG_URL,
   RELEASES_URL,
   type FeatureCardItem,
 } from "@/lib/site-data";
@@ -60,7 +61,7 @@ const TRUST_STRIP = [
 const HERO_HIGHLIGHTS = [
   { label: "Node Footprint", value: "56-byte ScanNode", note: "Parallel getattrlistbulk" },
   { label: "Visual Views", value: "Sunburst · Treemap · List", note: "Synced breadcrumbs" },
-  { label: "Compatibility", value: "macOS 15+ · 26+ AI", note: "Universal & Apple Intelligence" },
+  { label: "Compatibility", value: "macOS 15+ & 26+ AI", note: "Separate native builds" },
   { label: "Recovery", value: "Trash-First Undo", note: "One-click receipts" },
 ] as const;
 
@@ -83,11 +84,18 @@ export default function HomePage() {
         actions={
           <>
             <a
-              href={LATEST_DMG_URL}
+              href={MACOS_26_DMG_URL}
               className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background shadow-sm transition-opacity hover:opacity-90"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download .dmg (macOS 15+)
+              Download macOS 26+ (AI)
+            </a>
+            <a
+              href={MACOS_15_DMG_URL}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface"
+            >
+              <Download className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+              Download macOS 15+
             </a>
             <Link
               href="/download"
@@ -326,16 +334,23 @@ export default function HomePage() {
                 Ready to reclaim disk space safely?
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Free local build for macOS 15+ · No account or telemetry.
+                Separate native builds for macOS 26+ (Apple Intelligence) and macOS 15+ · No telemetry.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <a
-                href={LATEST_DMG_URL}
+                href={MACOS_26_DMG_URL}
                 className="inline-flex items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                Download Universal .dmg
+                macOS 26+ (.dmg)
+              </a>
+              <a
+                href={MACOS_15_DMG_URL}
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface"
+              >
+                <Download className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+                macOS 15+ (.dmg)
               </a>
               <a
                 href={RELEASES_URL}

@@ -5,7 +5,7 @@ import {
   APP_VERSION,
   DEVELOPER_INFO,
   FAQ_ITEMS,
-  LATEST_DMG_URL,
+  MACOS_26_DMG_URL,
   SITE_URL,
 } from "./site-data";
 
@@ -75,7 +75,7 @@ export function softwareApplicationJsonLd() {
     operatingSystem: "macOS 15.0+ (macOS 26+ Apple Intelligence)",
     softwareVersion: APP_VERSION,
     url: SITE_URL,
-    downloadUrl: LATEST_DMG_URL,
+    downloadUrl: MACOS_26_DMG_URL,
     description: APP_TAGLINE,
     author: {
       "@type": "Person",
