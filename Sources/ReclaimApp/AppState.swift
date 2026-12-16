@@ -3,9 +3,9 @@ import CleanupPlanner
 import Foundation
 import Observation
 import PlatformAbstraction
+import ReclaimPlatformMacOS
 import RulesEngine
 import ScannerCore
-import ReclaimPlatformMacOS
 import Snapshots
 import SwiftUI
 import UniformTypeIdentifiers
@@ -390,9 +390,10 @@ final class AppState {
         }
 
         if let context = launchContext,
-           let initialPath = context.initialPath,
-           !initialPath.isEmpty,
-           shared.consumeAutoScanFlag(for: context.id) {
+            let initialPath = context.initialPath,
+            !initialPath.isEmpty,
+            shared.consumeAutoScanFlag(for: context.id)
+        {
             let normalized = ScanTree.normalizePath(initialPath)
             Task { @MainActor [weak self] in
                 await self?.shared.bootstrapIfNeeded()
@@ -436,9 +437,15 @@ final class AppState {
         if case .volume(let mountPath) = sidebarSelection {
             return volumes.first(where: { $0.mountPath == mountPath }) ?? startupVolume
         }
-        if let tree = scanTree, let matched = volumes
-            .filter({ tree.rootPath == $0.mountPath || tree.rootPath.hasPrefix($0.mountPath == "/" ? "/" : $0.mountPath + "/") })
-            .max(by: { $0.mountPath.count < $1.mountPath.count }) {
+        if let tree = scanTree,
+            let matched =
+                volumes
+                .filter({
+                    tree.rootPath == $0.mountPath
+                        || tree.rootPath.hasPrefix($0.mountPath == "/" ? "/" : $0.mountPath + "/")
+                })
+                .max(by: { $0.mountPath.count < $1.mountPath.count })
+        {
             return matched
         }
         return startupVolume
@@ -484,14 +491,16 @@ final class AppState {
 
     var isSearchOrDeepFilterActive: Bool {
         let trimmed = filter.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmed.isEmpty || filter.minSize != nil || filter.kinds != nil || filter.olderThanDays != nil || filter.notOpenedForDays != nil
+        return !trimmed.isEmpty || filter.minSize != nil || filter.kinds != nil
+            || filter.olderThanDays != nil || filter.notOpenedForDays != nil
     }
 
     var displayedChildren: [NodeID] {
         guard let tree = activeTree, currentNodeID != invalidNodeID else { return [] }
         let trimmed = filter.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
-            return ScanQueryEngine.search(in: tree, under: currentNodeID, filter: filter, limit: 500)
+            return ScanQueryEngine.search(
+                in: tree, under: currentNodeID, filter: filter, limit: 500)
         }
         return ScanQueryEngine.sortedChildren(
             of: currentNodeID,
@@ -511,7 +520,11 @@ final class AppState {
             let path = tree.path(of: cursor)
             let name: String
             if cursor == tree.rootID {
-                name = path == "/" ? "Macintosh HD" : (URL(fileURLWithPath: path).lastPathComponent.isEmpty ? path : URL(fileURLWithPath: path).lastPathComponent)
+                name =
+                    path == "/"
+                    ? "Macintosh HD"
+                    : (URL(fileURLWithPath: path).lastPathComponent.isEmpty
+                        ? path : URL(fileURLWithPath: path).lastPathComponent)
             } else {
                 name = tree.name(of: cursor)
             }
@@ -527,7 +540,8 @@ final class AppState {
     func refreshVolumesAndPermissions() async {
         await shared.refreshVolumesAndPermissions()
         if !volumes.contains(where: { $0.mountPath == selectedVolumePath }),
-           let startup = startupVolume {
+            let startup = startupVolume
+        {
             selectedVolumePath = startup.mountPath
             if case .volume = sidebarSelection {
                 sidebarSelection = .volume(startup.mountPath)
@@ -564,8 +578,12 @@ final class AppState {
         isFindingDuplicates = false
         isFindingSimilarPhotos = false
 
-        let matchingVolume = volumes
-            .filter { normalized == $0.mountPath || normalized.hasPrefix($0.mountPath == "/" ? "/" : $0.mountPath + "/") }
+        let matchingVolume =
+            volumes
+            .filter {
+                normalized == $0.mountPath
+                    || normalized.hasPrefix($0.mountPath == "/" ? "/" : $0.mountPath + "/")
+            }
             .max(by: { $0.mountPath.count < $1.mountPath.count })
         if let matchingVolume {
             selectedVolumePath = matchingVolume.mountPath
@@ -631,15 +649,20 @@ final class AppState {
 
     func incrementalRescan() {
         guard let previousTree = scanTree,
-              !pendingChangedPaths.isEmpty,
-              !isScanning,
-              !isIncrementalRescanning else {
+            !pendingChangedPaths.isEmpty,
+            !isScanning,
+            !isIncrementalRescanning
+        else {
             return
         }
 
         let changed = pendingChangedPaths
-        let currentPath = currentNodeID != invalidNodeID ? previousTree.path(of: currentNodeID) : previousTree.rootPath
-        let selectedPathBefore = selectedNodeID != invalidNodeID ? previousTree.path(of: selectedNodeID) : previousTree.rootPath
+        let currentPath =
+            currentNodeID != invalidNodeID
+            ? previousTree.path(of: currentNodeID) : previousTree.rootPath
+        let selectedPathBefore =
+            selectedNodeID != invalidNodeID
+            ? previousTree.path(of: selectedNodeID) : previousTree.rootPath
         let config = ScanConfiguration(
             rootPath: previousTree.rootPath,
             skipOtherMounts: true,
@@ -665,15 +688,18 @@ final class AppState {
                 self.pendingChangedPaths.subtract(changed)
                 self.scanTree = updatedTree
 
-                let resolvedCurrent = updatedTree.findNode(byPath: currentPath) ?? updatedTree.rootID
-                let resolvedSelected = updatedTree.findNode(byPath: selectedPathBefore) ?? resolvedCurrent
+                let resolvedCurrent =
+                    updatedTree.findNode(byPath: currentPath) ?? updatedTree.rootID
+                let resolvedSelected =
+                    updatedTree.findNode(byPath: selectedPathBefore) ?? resolvedCurrent
                 self.currentNodeID = resolvedCurrent
                 self.selectedNodeID = resolvedSelected
                 self.navigationHistory = [resolvedCurrent]
                 self.historyIndex = 0
                 self.recomputeInsights()
                 self.startWatchingChanges(at: updatedTree.rootPath)
-                self.showToast("Refreshed \(changed.count) filesystem change\(changed.count == 1 ? "" : "s")")
+                self.showToast(
+                    "Refreshed \(changed.count) filesystem change\(changed.count == 1 ? "" : "s")")
             } catch {
                 self.showToast("Incremental rescan failed: \(error.localizedDescription)")
             }
@@ -717,7 +743,8 @@ final class AppState {
         stopWatchingChanges()
         let normalizedRoot = ScanTree.normalizePath(rootPath)
         let appSupportReclaim = ScanTree.normalizePath(
-            (fileSystem.homeDirectoryPath as NSString).appendingPathComponent("Library/Application Support/Reclaim")
+            (fileSystem.homeDirectoryPath as NSString).appendingPathComponent(
+                "Library/Application Support/Reclaim")
         )
         let trashPath = ScanTree.normalizePath(
             (fileSystem.homeDirectoryPath as NSString).appendingPathComponent(".Trash")
@@ -755,7 +782,9 @@ final class AppState {
     // MARK: - Navigation & Selection
 
     func drillInto(_ nodeID: NodeID) {
-        guard let tree = scanTree, let node = tree.node(id: nodeID), node.isDirectory, !node.isSymlink else {
+        guard let tree = scanTree, let node = tree.node(id: nodeID), node.isDirectory,
+            !node.isSymlink
+        else {
             selectNode(nodeID)
             return
         }
@@ -773,9 +802,10 @@ final class AppState {
 
     func navigateUp() {
         guard let tree = scanTree,
-              let current = tree.node(id: currentNodeID),
-              current.parent != invalidNodeID,
-              currentNodeID != tree.rootID else { return }
+            let current = tree.node(id: currentNodeID),
+            current.parent != invalidNodeID,
+            currentNodeID != tree.rootID
+        else { return }
         drillInto(current.parent)
     }
 
@@ -804,7 +834,8 @@ final class AppState {
 
     func jumpToNodeInExplorer(_ nodeID: NodeID) {
         guard let tree = scanTree, let node = tree.node(id: nodeID) else { return }
-        let targetDir = node.isDirectory ? nodeID : (node.parent != invalidNodeID ? node.parent : tree.rootID)
+        let targetDir =
+            node.isDirectory ? nodeID : (node.parent != invalidNodeID ? node.parent : tree.rootID)
         sidebarSelection = .volume(selectedVolumePath)
         if targetDir != currentNodeID {
             drillInto(targetDir)
@@ -872,7 +903,8 @@ final class AppState {
                 self.smartCategories = categories
                 self.ruleEvaluation = evaluation
                 self.systemDataBreakdown = breakdown
-                self.shared.updateWidgetSnapshot(safeReclaimableBytes: evaluation.totalSafeReclaimableBytes)
+                self.shared.updateWidgetSnapshot(
+                    safeReclaimableBytes: evaluation.totalSafeReclaimableBytes)
             }
         }
     }
@@ -890,7 +922,8 @@ final class AppState {
                 guard let self else { return }
                 self.duplicateGroups = groups
                 self.isFindingDuplicates = false
-                if let idx = self.smartCategories.firstIndex(where: { $0.category == .duplicates }) {
+                if let idx = self.smartCategories.firstIndex(where: { $0.category == .duplicates })
+                {
                     let wasted = groups.reduce(UInt64(0)) { $0 &+ $1.wastedBytes }
                     let allIDs = groups.flatMap(\.nodeIDs)
                     self.smartCategories[idx] = SmartCategorySummary(
@@ -976,7 +1009,12 @@ final class AppState {
         }
     }
 
-    func addPathsToCollector(_ paths: [(path: String, name: String, size: UInt64, nodeID: NodeID?, risk: RiskLevel, reason: String)]) {
+    func addPathsToCollector(
+        _ paths: [(
+            path: String, name: String, size: UInt64, nodeID: NodeID?, risk: RiskLevel,
+            reason: String
+        )]
+    ) {
         let items = paths.map { entry in
             CollectorItem(
                 nodeID: entry.nodeID,
@@ -1021,13 +1059,17 @@ final class AppState {
             guard let self else { return }
             await collectorManager.add(contentsOf: collectorEntries)
             await syncCollectorState()
-            showToast("Staged \(collectorEntries.count) item\(collectorEntries.count == 1 ? "" : "s") from \(suggestion.rule.title)")
+            showToast(
+                "Staged \(collectorEntries.count) item\(collectorEntries.count == 1 ? "" : "s") from \(suggestion.rule.title)"
+            )
         }
     }
 
     func addAllSafeSuggestions() {
         guard let evaluation = ruleEvaluation else { return }
-        let safeSuggestions = evaluation.suggestions.filter { $0.rule.riskLevel == .safe && $0.canDeleteDirectly }
+        let safeSuggestions = evaluation.suggestions.filter {
+            $0.rule.riskLevel == .safe && $0.canDeleteDirectly
+        }
         var entries: [CollectorItem] = []
         for suggestion in safeSuggestions {
             for item in suggestion.items {
@@ -1054,7 +1096,9 @@ final class AppState {
             guard let self else { return }
             await collectorManager.add(contentsOf: entries)
             await syncCollectorState()
-            showToast("Staged \(entries.count) safe items (\(formatBytes(evaluation.totalSafeReclaimableBytes)))")
+            showToast(
+                "Staged \(entries.count) safe items (\(formatBytes(evaluation.totalSafeReclaimableBytes)))"
+            )
         }
     }
 
@@ -1123,7 +1167,9 @@ final class AppState {
                 self.isPaused = false
                 self.finishScan(with: loaded)
                 self.sidebarSelection = .volume(self.selectedVolumePath)
-                self.showToast("Loaded snapshot from \(loaded.scannedAt.formatted(date: .abbreviated, time: .shortened))")
+                self.showToast(
+                    "Loaded snapshot from \(loaded.scannedAt.formatted(date: .abbreviated, time: .shortened))"
+                )
             } catch {
                 self.showToast("Failed to load snapshot: \(error.localizedDescription)")
             }
@@ -1156,17 +1202,15 @@ final class AppState {
         panel.title = "Export Scan as CSV"
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        Task.detached(priority: .userInitiated) { [weak self] in
-            let csv = ScanExporter.exportCSV(tree: tree)
+        Task { [weak self] in
             do {
-                try csv.write(to: url, atomically: true, encoding: .utf8)
-                await MainActor.run {
-                    self?.showToast("Exported CSV to \(url.lastPathComponent)")
-                }
+                try await Task.detached(priority: .userInitiated) {
+                    let csv = ScanExporter.exportCSV(tree: tree)
+                    try csv.write(to: url, atomically: true, encoding: .utf8)
+                }.value
+                self?.showToast("Exported CSV to \(url.lastPathComponent)")
             } catch {
-                await MainActor.run {
-                    self?.showToast("CSV export failed: \(error.localizedDescription)")
-                }
+                self?.showToast("CSV export failed: \(error.localizedDescription)")
             }
         }
     }
@@ -1182,21 +1226,18 @@ final class AppState {
         panel.title = "Export Scan as JSON"
         guard panel.runModal() == .OK, let url = panel.url else { return }
 
-        Task.detached(priority: .userInitiated) { [weak self] in
+        Task { [weak self] in
             do {
-                let data = try ScanExporter.exportJSON(tree: tree, maxDepth: 4)
-                try data.write(to: url, options: .atomic)
-                await MainActor.run {
-                    self?.showToast("Exported JSON to \(url.lastPathComponent)")
-                }
+                try await Task.detached(priority: .userInitiated) {
+                    let data = try ScanExporter.exportJSON(tree: tree, maxDepth: 4)
+                    try data.write(to: url, options: .atomic)
+                }.value
+                self?.showToast("Exported JSON to \(url.lastPathComponent)")
             } catch {
-                await MainActor.run {
-                    self?.showToast("JSON export failed: \(error.localizedDescription)")
-                }
+                self?.showToast("JSON export failed: \(error.localizedDescription)")
             }
         }
     }
-
     func exportActionLogCSV() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText]
@@ -1244,7 +1285,8 @@ final class AppState {
 
         let report = RedactedDiagnosticsReport(
             generatedAt: Date(),
-            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0",
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+                ?? "1.0",
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
             fdaStatus: fdaStatus.rawValue,
             volumeCount: volumes.count,
