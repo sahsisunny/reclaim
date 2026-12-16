@@ -20,16 +20,57 @@ public enum RulePackLoaderError: Error, LocalizedError, Sendable, Equatable {
 
 /// Loads and validates bundled or custom JSON `RulePack` definitions.
 public enum RulePackLoader {
-    /// Loads and validates the bundled `default_rules.json` rule pack from `Bundle.module`.
+    private final class BundleToken {}
+
+    /// Safely resolves the `Reclaim_RulesEngine` resource bundle without triggering SwiftPM's `Bundle.module` `fatalError`.
+    public static func resourceBundle() -> Bundle? {
+        let bundleNames = ["Reclaim_RulesEngine", "RulesEngine_RulesEngine"]
+        var searchDirs: [URL] = []
+
+        if let override = ProcessInfo.processInfo.environment["PACKAGE_RESOURCE_BUNDLE_PATH"]
+            ?? ProcessInfo.processInfo.environment["PACKAGE_RESOURCE_BUNDLE_URL"] {
+            let overrideURL = URL(fileURLWithPath: override)
+            if let direct = Bundle(url: overrideURL) {
+                return direct
+            }
+            searchDirs.append(overrideURL)
+        }
+
+        if let mainResources = Bundle.main.resourceURL {
+            searchDirs.append(mainResources)
+        }
+        let tokenBundle = Bundle(for: BundleToken.self)
+        if let tokenResources = tokenBundle.resourceURL {
+            searchDirs.append(tokenResources)
+        }
+        searchDirs.append(Bundle.main.bundleURL)
+        if let execDir = Bundle.main.executableURL?.deletingLastPathComponent() {
+            searchDirs.append(execDir)
+        }
+        searchDirs.append(tokenBundle.bundleURL)
+        searchDirs.append(tokenBundle.bundleURL.deletingLastPathComponent())
+        searchDirs.append(tokenBundle.bundleURL.deletingLastPathComponent().deletingLastPathComponent())
+
+        for dir in searchDirs {
+            for name in bundleNames {
+                let candidate = dir.appendingPathComponent("\(name).bundle")
+                if let bundle = Bundle(url: candidate) {
+                    return bundle
+                }
+            }
+        }
+        return nil
+    }
+
+    /// Loads and validates the bundled `default_rules.json` rule pack from the RulesEngine resource bundle.
     public static func loadBundledRulePack() throws -> RulePack {
-        #if SWIFT_PACKAGE
-        guard let url = Bundle.module.url(forResource: "default_rules", withExtension: "json") else {
+        let url = resourceBundle()?.url(forResource: "default_rules", withExtension: "json")
+            ?? Bundle.main.url(forResource: "default_rules", withExtension: "json")
+            ?? Bundle(for: BundleToken.self).url(forResource: "default_rules", withExtension: "json")
+        guard let url else {
             throw RulePackLoaderError.bundledResourceNotFound
         }
         return try loadRulePack(from: url)
-        #else
-        throw RulePackLoaderError.bundledResourceNotFound
-        #endif
     }
 
     /// Loads and validates a `RulePack` from a file URL.
