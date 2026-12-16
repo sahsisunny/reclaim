@@ -186,6 +186,11 @@ final class SharedReclaimServices {
         static let rulePackFeedURL = "reclaim.rules.feedURL"
     }
 
+    static let defaultAppcastURLString = "https://reclaim.sunnysahsi.com/appcast.xml"
+    static let releaseAppcastURLString = "https://github.com/sahsisunny/reclaim/releases/latest/download/appcast.xml"
+    static let defaultRulePackFeedURLString = "https://reclaim.sunnysahsi.com/rules/latest.json"
+    static let releaseRulePackURLString = "https://github.com/sahsisunny/reclaim/releases/latest/download/rules.json"
+
     init() {
         let fs = MacOSFileSystemProvider()
         self.fileSystem = fs
@@ -287,10 +292,10 @@ final class SharedReclaimServices {
         }
 
         let storedAppcast = defaults.string(forKey: Keys.appcastURL)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.appcastURLString = (storedAppcast?.isEmpty == false) ? storedAppcast! : "https://reclaim.sunnysahsi.com/appcast.xml"
+        self.appcastURLString = (storedAppcast?.isEmpty == false) ? storedAppcast! : Self.defaultAppcastURLString
 
         let storedFeed = defaults.string(forKey: Keys.rulePackFeedURL)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.rulePackFeedURLString = (storedFeed?.isEmpty == false) ? storedFeed! : "https://reclaim.sunnysahsi.com/rules/latest.json"
+        self.rulePackFeedURLString = (storedFeed?.isEmpty == false) ? storedFeed! : Self.defaultRulePackFeedURLString
 
         self.latestSafeReclaimableBytes = monitoringManager.lastQuickScanReclaimableBytes
 
@@ -499,10 +504,15 @@ final class SharedReclaimServices {
         }
     }
 
+    func resetRulePackFeedURL() {
+        rulePackFeedURLString = Self.defaultRulePackFeedURLString
+        rulePackStatusMessage = nil
+    }
+
     func fetchRulePackUpdates() async -> String {
         let trimmed = rulePackFeedURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed),
-              let scheme = url.scheme?.lowercased(),
+        guard let primaryURL = URL(string: trimmed),
+              let scheme = primaryURL.scheme?.lowercased(),
               scheme == "https" || scheme == "http" || scheme == "file" else {
             let msg = "Enter a valid Rule Pack URL."
             rulePackStatusMessage = msg
@@ -512,11 +522,24 @@ final class SharedReclaimServices {
         isUpdatingRulePack = true
         defer { isUpdatingRulePack = false }
         do {
-            let result = try await rulePackUpdater.fetchRulePack(
-                from: url,
-                signatureProvider: signatureProvider,
-                requireValidSignature: true
-            )
+            let result: RulePackUpdateResult
+            do {
+                result = try await rulePackUpdater.fetchRulePack(
+                    from: primaryURL,
+                    signatureProvider: signatureProvider,
+                    requireValidSignature: true
+                )
+            } catch {
+                guard trimmed == Self.defaultRulePackFeedURLString,
+                      let fallbackURL = URL(string: Self.releaseRulePackURLString) else {
+                    throw error
+                }
+                result = try await rulePackUpdater.fetchRulePack(
+                    from: fallbackURL,
+                    signatureProvider: signatureProvider,
+                    requireValidSignature: true
+                )
+            }
             self.rulePack = result.pack
             self.rulePackSignatureStatus = result.signatureStatus
             self.ruleEvaluator = RuleEvaluator(rulePack: result.pack, fileSystem: fileSystem)
@@ -581,10 +604,15 @@ final class SharedReclaimServices {
 
     // MARK: - Appcast Updates (`6.9`)
 
+    func resetAppcastURL() {
+        appcastURLString = Self.defaultAppcastURLString
+        updateCheckMessage = nil
+    }
+
     func checkForUpdates() async {
         let trimmed = appcastURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed),
-              let scheme = url.scheme?.lowercased(),
+        guard let primaryURL = URL(string: trimmed),
+              let scheme = primaryURL.scheme?.lowercased(),
               scheme == "https" || scheme == "http" || scheme == "file" else {
             updateCheckMessage = "Enter a valid Appcast XML URL."
             return
@@ -595,11 +623,24 @@ final class SharedReclaimServices {
 
         let currentVersion = ReclaimAppMetadata.marketingVersion
         do {
-            let info = try await AppUpdateChecker.checkForUpdates(
-                appcastURL: url,
-                channel: updateChannel,
-                currentVersion: currentVersion
-            )
+            let info: AppUpdateInfo?
+            do {
+                info = try await AppUpdateChecker.checkForUpdates(
+                    appcastURL: primaryURL,
+                    channel: updateChannel,
+                    currentVersion: currentVersion
+                )
+            } catch {
+                guard trimmed == Self.defaultAppcastURLString,
+                      let fallbackURL = URL(string: Self.releaseAppcastURLString) else {
+                    throw error
+                }
+                info = try await AppUpdateChecker.checkForUpdates(
+                    appcastURL: fallbackURL,
+                    channel: updateChannel,
+                    currentVersion: currentVersion
+                )
+            }
             self.latestUpdateInfo = info
             if let info {
                 if info.isNewer {

@@ -123,6 +123,12 @@ jobs:
     needs: [build_macos_15, build_macos_26]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout rule pack
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Sources/RulesEngine/Resources/default_rules.json
+
       - name: Download macOS 15 & 26 artifacts
         uses: actions/download-artifact@v4
         with:
@@ -139,6 +145,7 @@ jobs:
           cp artifacts/reclaim-macos-15/reclaim-bench-macOS-15.zip release-assets/
           cp artifacts/reclaim-macos-26/Reclaim-macOS-26.* release-assets/
           cp artifacts/reclaim-macos-26/reclaim-bench-macOS-26.zip release-assets/
+          cp Sources/RulesEngine/Resources/default_rules.json release-assets/rules.json
           cat artifacts/reclaim-macos-26/SHA256SUMS-macos26.txt artifacts/reclaim-macos-15/SHA256SUMS-macos15.txt > release-assets/SHA256SUMS.txt
 
           python3 - <<'PY'
@@ -216,3 +223,4 @@ jobs:
             release-assets/reclaim-bench-macOS-15.zip
             release-assets/SHA256SUMS.txt
             release-assets/appcast.xml
+            release-assets/rules.json

@@ -16,6 +16,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import { buildPageMetadata, breadcrumbJsonLd } from "@/lib/seo";
 import {
+  APPCAST_URL,
   APP_VERSION,
   GITHUB_REPO_URL,
   MACOS_15_DMG_URL,
@@ -23,6 +24,7 @@ import {
   MACOS_26_DMG_URL,
   MACOS_26_ZIP_URL,
   RELEASES_URL,
+  RULES_FEED_URL,
 } from "@/lib/site-data";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -163,6 +165,26 @@ export default function DownloadPage() {
                     className="font-mono text-xs font-medium text-accent-cyan underline decoration-border underline-offset-4"
                   >
                     macOS-15.zip
+                  </a>
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
+                <dt className="flex items-center gap-2 text-muted">
+                  <Sparkles className="h-4 w-4 text-accent-cyan" aria-hidden="true" />
+                  In-App Feeds
+                </dt>
+                <dd className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+                  <a
+                    href={APPCAST_URL}
+                    className="font-mono text-xs font-medium text-accent-cyan underline decoration-border underline-offset-4"
+                  >
+                    appcast.xml
+                  </a>
+                  <a
+                    href={RULES_FEED_URL}
+                    className="font-mono text-xs font-medium text-accent-cyan underline decoration-border underline-offset-4"
+                  >
+                    rules.json
                   </a>
                 </dd>
               </div>

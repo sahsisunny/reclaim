@@ -219,8 +219,17 @@ struct SettingsView: View {
                     rulePackSignatureBadge
                 }
 
-                TextField("Rule Pack Update URL", text: $bindableShared.rulePackFeedURLString)
-                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    TextField("Rule Pack Update URL", text: $bindableShared.rulePackFeedURLString)
+                        .textFieldStyle(.roundedBorder)
+                    if shared.rulePackFeedURLString.trimmingCharacters(in: .whitespacesAndNewlines) != SharedReclaimServices.defaultRulePackFeedURLString {
+                        Button("Reset") {
+                            shared.resetRulePackFeedURL()
+                        }
+                        .buttonStyle(.reclaimSecondary)
+                        .controlSize(.small)
+                    }
+                }
 
                 HStack {
                     Button("Import Signed Rule Pack…") {
@@ -507,8 +516,17 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
 
-                TextField("Appcast XML URL", text: $bindableShared.appcastURLString)
-                    .textFieldStyle(.roundedBorder)
+                HStack {
+                    TextField("Appcast XML URL", text: $bindableShared.appcastURLString)
+                        .textFieldStyle(.roundedBorder)
+                    if shared.appcastURLString.trimmingCharacters(in: .whitespacesAndNewlines) != SharedReclaimServices.defaultAppcastURLString {
+                        Button("Reset") {
+                            shared.resetAppcastURL()
+                        }
+                        .buttonStyle(.reclaimSecondary)
+                        .controlSize(.small)
+                    }
+                }
 
                 HStack {
                     Text("Current Version: v\(ReclaimAppMetadata.marketingVersion) (\(ReclaimAppMetadata.buildNumber))")
@@ -557,8 +575,8 @@ struct SettingsView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        if info.isNewer, let url = URL(string: info.downloadURL), !info.downloadURL.isEmpty {
-                            Link("Download Release…", destination: url)
+                        if let url = URL(string: info.downloadURL), !info.downloadURL.isEmpty {
+                            Link(info.isNewer ? "Download Update…" : "Download Package…", destination: url)
                                 .font(.caption)
                         }
                     }

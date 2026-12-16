@@ -559,4 +559,50 @@ final class CleanupPlannerTests: XCTestCase {
             )
         )
     }
+
+    func testAppUpdateCheckerSelectsBuildMatchingMacOSMinimumSystemVersion() throws {
+        let dualAppcastXML = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+          <channel>
+            <title>Reclaim Releases</title>
+            <item>
+              <title>Reclaim v0.2.0 (macOS 26+ Apple Intelligence)</title>
+              <sparkle:version>2</sparkle:version>
+              <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+              <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+              <enclosure url="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-26.zip" type="application/octet-stream" />
+            </item>
+            <item>
+              <title>Reclaim v0.2.0 (macOS 15+)</title>
+              <sparkle:version>2</sparkle:version>
+              <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+              <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+              <enclosure url="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-15.zip" type="application/octet-stream" />
+            </item>
+          </channel>
+        </rss>
+        """
+        let xmlData = Data(dualAppcastXML.utf8)
+
+        let macOS15Pick = try AppUpdateChecker.parseAppcastXML(
+            xmlData,
+            channel: .stable,
+            currentVersion: "0.1.0",
+            currentOSVersion: OperatingSystemVersion(majorVersion: 15, minorVersion: 5, patchVersion: 0)
+        )
+        XCTAssertEqual(macOS15Pick?.minimumSystemVersion, "15.0")
+        XCTAssertEqual(macOS15Pick?.downloadURL, "https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-15.zip")
+        XCTAssertEqual(macOS15Pick?.isNewer, true)
+
+        let macOS26Pick = try AppUpdateChecker.parseAppcastXML(
+            xmlData,
+            channel: .stable,
+            currentVersion: "0.1.0",
+            currentOSVersion: OperatingSystemVersion(majorVersion: 26, minorVersion: 1, patchVersion: 0)
+        )
+        XCTAssertEqual(macOS26Pick?.minimumSystemVersion, "26.0")
+        XCTAssertEqual(macOS26Pick?.downloadURL, "https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-26.zip")
+        XCTAssertEqual(macOS26Pick?.isNewer, true)
+    }
 }

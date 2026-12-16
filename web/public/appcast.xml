@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Reclaim for macOS Changelog</title>
+    <link>https://reclaim.sunnysahsi.com</link>
+    <description>Most recent releases of Reclaim for macOS.</description>
+    <language>en</language>
+    <item>
+      <title>Reclaim v0.1.0 (macOS 26+ Apple Intelligence)</title>
+      <pubDate>Wed, 16 Dec 2026 05:15:00 +0000</pubDate>
+      <sparkle:version>1</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[Native Apple Silicon build for macOS 26.0+ with on-device Apple Intelligence FoundationModels support.]]></description>
+      <enclosure url="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-26.zip" length="4700000" type="application/octet-stream" />
+    </item>
+    <item>
+      <title>Reclaim v0.1.0 (macOS 15+)</title>
+      <pubDate>Wed, 16 Dec 2026 05:15:00 +0000</pubDate>
+      <sparkle:version>1</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[Native Apple Silicon build for macOS 15.0+ Sequoia with full offline storage maps, Smart Review, and Trash Undo.]]></description>
+      <enclosure url="https://github.com/sahsisunny/reclaim/releases/latest/download/Reclaim-macOS-15.zip" length="4700000" type="application/octet-stream" />
+    </item>
+  </channel>
+</rss>

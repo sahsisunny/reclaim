@@ -29,6 +29,7 @@ public struct AppUpdateInfo: Sendable, Hashable, Codable {
     public let releaseNotes: String
     public let downloadURL: String
     public let publishedAt: String
+    public let minimumSystemVersion: String?
     public let isNewer: Bool
 
     public init(
@@ -38,6 +39,7 @@ public struct AppUpdateInfo: Sendable, Hashable, Codable {
         releaseNotes: String,
         downloadURL: String,
         publishedAt: String,
+        minimumSystemVersion: String? = nil,
         isNewer: Bool
     ) {
         self.version = version
@@ -46,6 +48,7 @@ public struct AppUpdateInfo: Sendable, Hashable, Codable {
         self.releaseNotes = releaseNotes
         self.downloadURL = downloadURL
         self.publishedAt = publishedAt
+        self.minimumSystemVersion = minimumSystemVersion
         self.isNewer = isNewer
     }
 }
@@ -77,11 +80,12 @@ public struct AppUpdateChecker: Sendable {
     }
 
     /// Parses a Sparkle-compatible RSS appcast XML feed and returns the highest-versioned release
-    /// eligible for `channel`, with `isNewer` compared against `currentVersion`.
+    /// eligible for `channel` and `currentOSVersion`, with `isNewer` compared against `currentVersion`.
     public static func parseAppcastXML(
         _ xmlData: Data,
         channel: UpdateChannel,
-        currentVersion: String
+        currentVersion: String,
+        currentOSVersion: OperatingSystemVersion? = nil
     ) throws -> AppUpdateInfo? {
         guard !xmlData.isEmpty else {
             throw AppUpdateError.invalidXML("Empty XML payload.")
@@ -96,10 +100,21 @@ public struct AppUpdateChecker: Sendable {
         }
 
         let currentSemVer = SemanticVersion.parse(currentVersion)
+        let hostOSVersion: ComparableOSVersion?
+        if let currentOSVersion {
+            hostOSVersion = ComparableOSVersion(currentOSVersion)
+        } else {
+            #if os(macOS)
+            hostOSVersion = ComparableOSVersion(ProcessInfo.processInfo.operatingSystemVersion)
+            #else
+            hostOSVersion = nil
+            #endif
+        }
 
         struct RankedCandidate {
             let info: AppUpdateInfo
             let semVer: SemanticVersion
+            let minOS: ComparableOSVersion
         }
 
         var candidates: [RankedCandidate] = []
@@ -121,6 +136,11 @@ public struct AppUpdateChecker: Sendable {
                 continue
             }
 
+            let parsedMinOS = ComparableOSVersion(parsing: raw.minimumSystemVersion)
+            if let hostOSVersion, let parsedMinOS, parsedMinOS > hostOSVersion {
+                continue
+            }
+
             let buildNumber = raw.sparkleVersion
                 .flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? 0
 
@@ -131,6 +151,7 @@ public struct AppUpdateChecker: Sendable {
                 isNewer = false
             }
 
+            let cleanMinOS = raw.minimumSystemVersion?.trimmingCharacters(in: .whitespacesAndNewlines)
             let info = AppUpdateInfo(
                 version: versionString,
                 buildNumber: buildNumber,
@@ -138,38 +159,56 @@ public struct AppUpdateChecker: Sendable {
                 releaseNotes: raw.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines),
                 downloadURL: raw.downloadURL.trimmingCharacters(in: .whitespacesAndNewlines),
                 publishedAt: raw.publishedAt.trimmingCharacters(in: .whitespacesAndNewlines),
+                minimumSystemVersion: (cleanMinOS?.isEmpty == false) ? cleanMinOS : nil,
                 isNewer: isNewer
             )
-            candidates.append(RankedCandidate(info: info, semVer: semVer))
+            candidates.append(
+                RankedCandidate(
+                    info: info,
+                    semVer: semVer,
+                    minOS: parsedMinOS ?? ComparableOSVersion(major: 0, minor: 0, patch: 0)
+                )
+            )
         }
 
         return candidates.max { lhs, rhs in
             if lhs.semVer != rhs.semVer {
                 return lhs.semVer < rhs.semVer
             }
-            return lhs.info.buildNumber < rhs.info.buildNumber
+            if lhs.info.buildNumber != rhs.info.buildNumber {
+                return lhs.info.buildNumber < rhs.info.buildNumber
+            }
+            return lhs.minOS < rhs.minOS
         }?.info
     }
 
-    /// Instance wrapper around `AppUpdateChecker.parseAppcastXML(_:channel:currentVersion:)`.
+    /// Instance wrapper around `AppUpdateChecker.parseAppcastXML(_:channel:currentVersion:currentOSVersion:)`.
     public func parseAppcastXML(
         _ xmlData: Data,
         channel: UpdateChannel,
-        currentVersion: String
+        currentVersion: String,
+        currentOSVersion: OperatingSystemVersion? = nil
     ) throws -> AppUpdateInfo? {
-        try Self.parseAppcastXML(xmlData, channel: channel, currentVersion: currentVersion)
+        try Self.parseAppcastXML(
+            xmlData,
+            channel: channel,
+            currentVersion: currentVersion,
+            currentOSVersion: currentOSVersion
+        )
     }
 
     /// Fetches a Sparkle-compatible appcast XML feed using `URLSession` and checks for updates.
     public static func checkForUpdates(
         appcastURL: URL,
         channel: UpdateChannel,
-        currentVersion: String
+        currentVersion: String,
+        currentOSVersion: OperatingSystemVersion? = nil
     ) async throws -> AppUpdateInfo? {
         try await AppUpdateChecker().checkForUpdates(
             appcastURL: appcastURL,
             channel: channel,
-            currentVersion: currentVersion
+            currentVersion: currentVersion,
+            currentOSVersion: currentOSVersion
         )
     }
 
@@ -177,10 +216,16 @@ public struct AppUpdateChecker: Sendable {
     public func checkForUpdates(
         appcastURL: URL,
         channel: UpdateChannel,
-        currentVersion: String
+        currentVersion: String,
+        currentOSVersion: OperatingSystemVersion? = nil
     ) async throws -> AppUpdateInfo? {
         let data = try await dataFetcher(appcastURL)
-        return try Self.parseAppcastXML(data, channel: channel, currentVersion: currentVersion)
+        return try Self.parseAppcastXML(
+            data,
+            channel: channel,
+            currentVersion: currentVersion,
+            currentOSVersion: currentOSVersion
+        )
     }
 
     // MARK: - Helpers
@@ -223,6 +268,41 @@ public struct AppUpdateChecker: Sendable {
     }
 }
 
+private struct ComparableOSVersion: Comparable, Sendable {
+    let major: Int
+    let minor: Int
+    let patch: Int
+
+    init(major: Int, minor: Int, patch: Int) {
+        self.major = major
+        self.minor = minor
+        self.patch = patch
+    }
+
+    init(_ version: OperatingSystemVersion) {
+        self.major = version.majorVersion
+        self.minor = version.minorVersion
+        self.patch = version.patchVersion
+    }
+
+    init?(parsing raw: String?) {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let parts = trimmed.split(separator: ".").map { Int($0) }
+        guard !parts.isEmpty, parts.allSatisfy({ $0 != nil }) else { return nil }
+        self.major = parts[0] ?? 0
+        self.minor = parts.count > 1 ? (parts[1] ?? 0) : 0
+        self.patch = parts.count > 2 ? (parts[2] ?? 0) : 0
+    }
+
+    static func < (lhs: ComparableOSVersion, rhs: ComparableOSVersion) -> Bool {
+        if lhs.major != rhs.major { return lhs.major < rhs.major }
+        if lhs.minor != rhs.minor { return lhs.minor < rhs.minor }
+        return lhs.patch < rhs.patch
+    }
+}
+
 // MARK: - XMLParser Delegate
 
 private final class AppcastXMLParserDelegate: NSObject, XMLParserDelegate {
@@ -230,6 +310,7 @@ private final class AppcastXMLParserDelegate: NSObject, XMLParserDelegate {
         var sparkleVersion: String?
         var shortVersionString: String?
         var channel: String?
+        var minimumSystemVersion: String?
         var releaseNotes: String = ""
         var downloadURL: String = ""
         var publishedAt: String = ""
@@ -271,6 +352,9 @@ private final class AppcastXMLParserDelegate: NSObject, XMLParserDelegate {
             }
             if let ch = Self.attribute(named: "channel", in: attributeDict), !ch.isEmpty {
                 item.channel = ch
+            }
+            if let minOS = Self.attribute(named: "minimumSystemVersion", in: attributeDict), !minOS.isEmpty {
+                item.minimumSystemVersion = minOS
             }
             currentItem = item
             currentElement = nil
@@ -326,6 +410,10 @@ private final class AppcastXMLParserDelegate: NSObject, XMLParserDelegate {
         case "channel":
             if !value.isEmpty {
                 item.channel = value
+            }
+        case "minimumSystemVersion":
+            if !value.isEmpty {
+                item.minimumSystemVersion = value
             }
         case "description":
             if !value.isEmpty {
