@@ -27,11 +27,11 @@ Reclaim ships **two separate native builds** tailored per macOS release:
 ## Features
 
 - **Low-Impact APFS Scanner:** Parallel `getattrlistbulk` enumeration (`56`-byte `ScanNode`), hard-link deduplication, firmlink protection, and `0`-byte iCloud placeholder awareness.
-- **Polite Defaults:** Stays idle on launch until you click **Scan**, caps threads (`2–4` at Utility QoS), and bounds live-map RAM refreshes.
-- **Three Synced Views:** **Sunburst**, squarified **Treemap**, and virtualized AppKit **Outline List** with breadcrumbs, Quick Look (`Space`), Finder, and Terminal actions.
+- **Home Target Picker & Polite Defaults:** Stays idle on launch until you choose a target (`Full Drive`, `Home Folder`, `User Library`, `Downloads`, `Developer Data`, or custom folder), caps threads (`2–4` at Utility QoS), and bounds live-map RAM refreshes.
+- **Three Synced Views:** **Sunburst**, squarified **Treemap**, and virtualized AppKit **Outline List** with color-coded `% of Parent` background percentage bars, breadcrumbs, Quick Look (`Space`), Finder, and Terminal actions.
 - **Explainable Cleanup:** **Safe / Review / Advanced** tiers, 30-day active `node_modules` guard, System Data buckets, Dry-Run staging, and **Trash-First Undo** receipts.
 - **Compiled-In `SafetyGuard`:** Hard-blocks OS/SIP roots, system libraries, Photos/Music/TV/Mail/Messages DBs, open files, and `Reclaim.app`.
-- **Duplicates & History:** 3-stage SHA-256 duplicates, `dHash` similar photos, FSEvents live deltas, 7/30-day snapshots, Menu Bar monitor, and EN/HI UI.
+- **Duplicates & Native macOS Design:** 3-stage SHA-256 duplicates, `dHash` similar photos, FSEvents live deltas, CSV/JSON export, Menu Bar monitor, 5-tab Settings (`Appearance`, `Scanning`, `Rules`, `Monitoring`, `Security & Updates`), Liquid Glass controls on macOS 26+, and system-locale EN/HI strings.
 
 ---
 
@@ -85,12 +85,13 @@ cd web && npm install && npm run dev
 | Path | Description |
 | --- | --- |
 | `Sources/PlatformAbstraction` | Core protocols & models |
-| `Sources/ScannerCore` | APFS scanner, layouts, SHA-256, query & diff engine |
+| `Sources/ScannerCore` | APFS scanner, layouts, SHA-256 & query engine |
 | `Sources/RulesEngine` | Signed rule packs, System Data & local explainer |
 | `Sources/CleanupPlanner` | `SafetyGuard`, Dry-Run collector, Trash receipts, Appcast |
-| `Sources/Snapshots` | Scan history store, diff comparator & CSV/JSON export |
+| `Sources/Snapshots` | Active scan CSV & JSON exporter |
 | `Sources/ReclaimPlatformMacOS` | macOS `getattrlistbulk`, FSEvents, FDA & `FoundationModels` |
-| `Sources/ReclaimApp` / `ReclaimCLI` / `ReclaimHelper` / `ReclaimWidget` | macOS app, CLI, XPC helper & WidgetKit target |
+| `Sources/ReclaimApp` | SwiftUI & AppKit UI, shared design tokens (`ReclaimDesignSystem`), Liquid Glass helpers (`ReclaimGlass`), & List bars |
+| `Sources/ReclaimCLI` / `ReclaimHelper` / `ReclaimWidget` | `reclaim-bench` CLI, privileged helper, & WidgetKit extension |
 | `web/` | Next.js landing & docs (`reclaim.sunnysahsi.com`) |
 
 ---
