@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   swift-macos:
     name: Swift 6 Tests (${{ matrix.os }})
@@ -53,5 +57,6 @@ jobs:
       - name: Lint, typecheck, and build
         run: |
           npm run lint
+          npx next typegen
           npx tsc --noEmit
           npm run build
