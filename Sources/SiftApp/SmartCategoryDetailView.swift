@@ -647,14 +647,22 @@ private struct SimilarPhotoThumbnail: View {
         }
         .task(id: path) {
             let url = URL(fileURLWithPath: path)
+            if let cgImage = await Self.loadThumbnailCGImage(at: url) {
+                thumbnail = NSImage(cgImage: cgImage, size: NSSize(width: 48, height: 48))
+            }
+        }
+    }
+
+    private nonisolated static func loadThumbnailCGImage(at url: URL) async -> CGImage? {
+        await withCheckedContinuation { continuation in
             let request = QLThumbnailGenerator.Request(
                 fileAt: url,
                 size: CGSize(width: 96, height: 96),
                 scale: 2.0,
                 representationTypes: .thumbnail
             )
-            if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) {
-                thumbnail = NSImage(cgImage: rep.cgImage, size: NSSize(width: 48, height: 48))
+            QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
+                continuation.resume(returning: rep?.cgImage)
             }
         }
     }
